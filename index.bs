@@ -32,6 +32,8 @@ urlPrefix: https://tc39.es/ecma262/; spec: ECMA-262
   type: dfn; text: realm; url: realm
 urlPrefix: https://html.spec.whatwg.org/multipage/browsers.html#; spec: HTML
   type: dfn; text: serialization; for: origin; url: ascii-serialisation-of-an-origin
+urlPrefix: https://fs.spec.whatwg.org/#; spec: FS
+  type: dfn; text: name; for: file system entry; url: entry-name
 </pre>
 
 <pre class="biblio">
@@ -1028,9 +1030,11 @@ it is constant with respect to the registry's contents. Contrast [[#in-progress-
 distinct error on the read path *would* have crossed that boundary.
 
 Once a handle's [=FileSystemFileHandle/may read=] is true, {{FileSystemFileHandle/getFile()}}
-called on it returns a {{File}} whose contents are the addressed entry's [=COS entry/bytes=]; this
-is exactly the behavior [[FS]] already defines for a [=file entry=] whose
-[=file entry/binary data=] is those bytes.
+called on it returns a {{File}} whose contents are the addressed entry's [=COS entry/bytes=] and
+whose {{File/name}} is the handle's [=FileSystemFileHandle/COS hash=]'s [=COS hash/value=], the same
+string {{FileSystemHandle/name}} returns; this is exactly the behavior [[FS]] already defines for a
+[=file entry=] whose [=file entry/binary data=] is those bytes and whose [=file system entry/name=]
+is that hash.
 
 A {{FileSystemFileHandle}} addressing the [=Cross-Origin Storage file system=] has a
 [=/file system locator=] whose [=file system locator/path=] is a [=/list=] containing a single
