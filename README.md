@@ -968,7 +968,7 @@ The header lists origins separated by commas, each of which must be an `https:` 
 
 Only the list form needs the header. A `'*'`-scoped resource reaches a non-storing origin only if its hash is on the [Public Hash List](#availability-gating), which a per-user secret never is, and the same-site default names no cross-origin recipient.
 
-Hosts that cannot set response headers, such as GitHub Pages, can send the header from a service worker, because the browser reads it from whatever response the service worker provides. [cos-serviceworker](https://github.com/web-ai-community/cos-serviceworker) does this.
+Hosts that cannot set response headers, such as GitHub Pages, can send the header from a service worker, because the browser reads it from whatever response the service worker provides. [cos-serviceworker](https://github.com/tomayac/cos-serviceworker) does this.
 
 The header bounds disclosure to the origins the operator authorized. If a site legitimately shares data with `https://partner.example` and is then compromised, injected script can still reach that partner. This matches the guarantee `connect-src` gives: the attack surface shrinks from any origin on the web to the operator's declared partners. An operator can also name a cooperating site on purpose, which the header permits by design; the [cross-site lookup budget](#cross-site-lookup-budget) paces what that site can read back.
 
