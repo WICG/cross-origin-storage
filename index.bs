@@ -1526,6 +1526,11 @@ per-user secret can never clear, so it needs no write-time ceiling either. Requi
 "`*`" would also break the zero-configuration global-sharing case without closing anything the
 Public Hash List does not already close.
 
+Note: A [=/response=] that a service worker provides is read like any other, so a service worker
+can add this header for an origin whose host cannot set response headers. This gives injected
+content no new way to set the header, because registering a service worker requires a script that
+the origin itself serves.
+
 <div algorithm>
 To <dfn>parse a COS scope ceiling</dfn> given a [=/header list=] |headers|, return a [=set=] of
 [=/origins=]:
