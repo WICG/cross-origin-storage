@@ -94,7 +94,7 @@ COS sharing regardless of how they are currently loaded.
 | [Google Fonts](https://fonts.google.com) | Fetches all font families from the Google Fonts catalog (sorted by popularity); for each family, requests the CSS2 API with all weights and styles to discover versioned `fonts.gstatic.com` woff2 URLs; hashes every unique file. Requires `GOOGLE_FONTS_API_KEY` env var (free key from Google Cloud Console). | [`data/google-fonts-hashes.csv`](https://github.com/WICG/cross-origin-storage/blob/main/public-hash-list/implementation/data/google-fonts-hashes.csv) |
 | [HTTP Archive](https://httparchive.org) | Reads the HTTP Archive's published query results (see [`queries/http-archive.sql`](queries/http-archive.sql)) directly from a stable HTTP Archive URL; takes hashes present on ≥100 independent sites, counted by the registrable domain of the embedding page (the k-anonymity gate is enforced in the query). No network downloads: the HTTP Archive crawl already provides the SHA-256 of every response body. | [`data/http-archive-hashes.csv`](https://github.com/WICG/cross-origin-storage/blob/main/public-hash-list/implementation/data/http-archive-hashes.csv) |
 | [nuxt-cos / vite-plugin-cross-origin-storage](https://github.com/danielroe/cross-origin-storage) | Reproduces the content-addressed COS chunks the Nuxt/Vite integration emits, by running the real published plugin over a matrix of plugin releases × `vue` releases. No download: these bytes exist only in site builds, and are regenerated here from the pinned build recipe; see [Build-tool source](#build-tool-source-nuxt-cos--vite-plugin-cross-origin-storage) | [`data/nuxt-cos-hashes.csv`](https://github.com/WICG/cross-origin-storage/blob/main/public-hash-list/implementation/data/nuxt-cos-hashes.csv) |
-| [Hugging Face Hub](https://huggingface.co) _(hand-curated, optional)_ | Lists the most-downloaded **web-runnable** models (those tagged for an in-browser runtime: Transformers.js, ONNX Runtime Web, WebLLM, LiteRT.js/MediaPipe, wllama) and hashes only the file formats those runtimes load (`.onnx`, `.gguf`, `.tflite`, `.task`, `.litertlm`, MLC `params_shard_*.bin`) plus the `tokenizer.json` those runtimes fetch alongside them; see [Model-hub source](#model-hub-source-hugging-face) | [`data/huggingface-hashes.csv`](https://github.com/WICG/cross-origin-storage/blob/main/public-hash-list/implementation/data/huggingface-hashes.csv) |
+| [Hugging Face Hub](https://huggingface.co) _(hand-curated, optional)_ | Lists the most-downloaded **web-runnable** models (those tagged for an in-browser runtime: Transformers.js, ONNX Runtime Web, WebLLM, LiteRT.js/MediaPipe, wllama) and hashes only the file formats those runtimes load (`.onnx` with its `.onnx_data` external data, `.gguf`, `.tflite`, `.task`, `.litertlm`, MLC `params_shard_*.bin`) plus the `tokenizer.json` those runtimes fetch alongside them; see [Model-hub source](#model-hub-source-hugging-face) | [`data/huggingface-hashes.csv`](https://github.com/WICG/cross-origin-storage/blob/main/public-hash-list/implementation/data/huggingface-hashes.csv) |
 | Manual additions | Hand-curated entries proposed via pull request and reviewed against the ubiquity criteria; see [`manual-additions.json`](manual-additions.json) and [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) | [`data/manual-hashes.csv`](https://github.com/WICG/cross-origin-storage/blob/main/public-hash-list/implementation/data/manual-hashes.csv) |
 
 Every source above the Hugging Face Hub is **objective**: a resource qualifies
@@ -230,8 +230,8 @@ plenty of server-only repos.
 
 | In-browser runtime | Hub tag | Formats hashed | Sidecar |
 | --- | --- | --- | --- |
-| [Transformers.js](https://huggingface.co/docs/transformers.js) | `transformers.js` | `.onnx` | `tokenizer.json` |
-| [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) | `onnx` | `.onnx` | `tokenizer.json` |
+| [Transformers.js](https://huggingface.co/docs/transformers.js) | `transformers.js` | `.onnx`, `.onnx_data`, `.onnx_data_<n>` | `tokenizer.json` |
+| [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) | `onnx` | `.onnx`, `.onnx_data`, `.onnx_data_<n>` | `tokenizer.json` |
 | [WebLLM](https://webllm.mlc.ai/) | `mlc-llm` | `params_shard_<n>.bin` | `tokenizer.json` |
 | [LiteRT.js](https://developers.google.com/edge/litert) / [MediaPipe](https://developers.google.com/edge/mediapipe/solutions/guide) | `litert`, `tflite` | `.tflite`, `.task`, `.litertlm` | — |
 | [wllama](https://github.com/ngxson/wllama) / llama.cpp-WASM | `gguf` | `.gguf` (≤ 20 GiB) | — |
@@ -241,6 +241,17 @@ to accept: WebLLM's weights are always `params_shard_<n>.bin`, so only that shap
 is matched, and in LiteRT/TFLite repos a `.bin` is overwhelmingly CoreML
 (`coremldata.bin`), ncnn, PyTorch (`pytorch_model.bin`), or training leftovers,
 so `.bin` is not accepted for those runtimes at all.
+
+ONNX models keep their weights outside the graph once they pass the 2 GB
+protobuf limit (and many smaller quantizations do the same), so for those the
+`.onnx` file is often only a few hundred kilobytes and the bytes worth deduping
+sit in its external data. Transformers.js names that data after the graph:
+`<graph>.onnx_data`, then `<graph>.onnx_data_1`, `<graph>.onnx_data_2`, and so
+on for models split into several chunks. ONNX Runtime Web takes external data
+from the page under whatever name the graph records, and the Hub's ONNX repos
+follow the same convention, so both runtimes share the pattern. An
+external-data file is only hashed when the `.onnx` graph it belongs to sits next
+to it under the same name.
 
 GGUF carries the one size gate. It is the only format here that is not
 web-exclusive (overwhelmingly a desktop llama.cpp / Ollama format, and its tag

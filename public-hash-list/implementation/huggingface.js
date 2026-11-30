@@ -40,6 +40,11 @@ import {
 // `transformers.js` model still ships `.safetensors` siblings for its Python
 // users, and a stray `.onnx` file sits in plenty of server-only repos.
 //
+// ONNX models past the 2 GB protobuf limit (and many smaller quantizations)
+// keep their weights outside the graph, in external-data files next to it, so
+// for the ONNX runtimes the graph alone is often a few hundred kilobytes and
+// almost all of the bytes live in those siblings (see `ONNX` below).
+//
 // Weights are not the only bytes a runtime fetches, so eligible repos also
 // contribute their `tokenizer.json` sidecar — see SIDECAR below.
 //
@@ -124,9 +129,27 @@ const CACHE_SOURCE = 'huggingface';
 // tokenizer in the container, so those runtimes declare no sidecar at all.
 const SIDECAR = /(^|\/)tokenizer\.json$/i;
 
+// ONNX graphs plus their external data. Transformers.js (v3 and later) names
+// the external data after the graph it belongs to, in `getExternalDataChunkNames()`
+// in `src/utils/model-loader.js`: `<graph>.onnx_data` for the first chunk, then
+// `<graph>.onnx_data_1`, `<graph>.onnx_data_2`, ... for models split into
+// several (up to 100). ONNX Runtime Web fetches no external data of its own: the
+// page passes it in `externalData` under whatever name the graph records, and
+// the Hub's ONNX repos follow the same Optimum/Transformers.js convention, so
+// one pattern covers both runtimes. The pattern is only half the check: an
+// external-data file is emitted only next to an `.onnx` graph of the same name
+// (see `externalDataGraph()`), so a renamed or orphaned blob stays out.
+const ONNX = /\.onnx(_data(_[1-9]\d*)?)?$/i;
+const ONNX_EXTERNAL_DATA = /^(.*\.onnx)_data(?:_[1-9]\d*)?$/i;
+
+// The graph an external-data file belongs to, or undefined for any other file.
+function externalDataGraph(path) {
+  return path.match(ONNX_EXTERNAL_DATA)?.[1];
+}
+
 const WEB_RUNTIMES = [
-  { tag: 'transformers.js', ext: /\.onnx$/i, sidecar: SIDECAR },     // Transformers.js
-  { tag: 'onnx', ext: /\.onnx$/i, sidecar: SIDECAR },                // ONNX Runtime Web
+  { tag: 'transformers.js', ext: ONNX, sidecar: SIDECAR },          // Transformers.js
+  { tag: 'onnx', ext: ONNX, sidecar: SIDECAR },                     // ONNX Runtime Web
   { tag: 'mlc-llm', ext: /(^|\/)params_shard_\d+\.bin$/i,           // WebLLM (MLC shards)
     sidecar: SIDECAR },
   { tag: 'litert', ext: /\.(tflite|task|litertlm)$/i },             // LiteRT.js / MediaPipe
@@ -292,11 +315,21 @@ async function modelRecords(model, stats, cache) {
   const tree = await fetchTree(model.id, stats);
   if (!tree) return [];
 
+  const files = new Set(
+    tree.filter((e) => e.type === 'file' && e.path).map((e) => e.path),
+  );
   const weights = [];
   const sidecars = [];
   for (const entry of tree) {
     if (entry.type !== 'file' || !entry.path) continue;
     const size = entry.size ?? entry.lfs?.size ?? 0;
+
+    // ONNX external data counts only next to the graph that loads it.
+    const graph = externalDataGraph(entry.path);
+    if (graph && !files.has(graph)) {
+      stats.orphaned++;
+      continue;
+    }
 
     // Eligible if any runtime claiming this model loads this format, and the
     // file is within that runtime's size ceiling (currently GGUF only).
@@ -359,7 +392,7 @@ export async function run() {
 
   const stats = {
     fromLfs: 0, fromDownload: 0, fromCache: 0, sidecars: 0,
-    oversized: 0, omitted: 0, unreachable: 0, retry: [],
+    oversized: 0, orphaned: 0, omitted: 0, unreachable: 0, retry: [],
   };
   const perModel = await mapLimit(models, TREE_CONCURRENCY, async (model, i) => {
     const records = await modelRecords(model, stats, cache);
@@ -401,7 +434,8 @@ export async function run() {
     `[huggingface] ${records.length} files hashed (${stats.fromLfs} via LFS pointer, ` +
     `${stats.fromCache} from cache, ${stats.fromDownload} downloaded), including ` +
     `${stats.sidecars} tokenizer sidecars; ${stats.oversized} skipped over the ` +
-    `${(GGUF_MAX_BYTES / 1024 ** 3).toFixed(0)} GiB GGUF cap, ${stats.omitted} unhashable, ` +
+    `${(GGUF_MAX_BYTES / 1024 ** 3).toFixed(0)} GiB GGUF cap, ${stats.orphaned} ONNX ` +
+    `external-data files without their graph, ${stats.omitted} unhashable, ` +
     `${stats.unreachable} repos unreachable.`,
   );
   if (stats.retry.length) {
