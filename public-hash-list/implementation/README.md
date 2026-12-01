@@ -231,9 +231,9 @@ plenty of server-only repos.
 | In-browser runtime | Hub tag | Formats hashed | Sidecar |
 | --- | --- | --- | --- |
 | [Transformers.js](https://huggingface.co/docs/transformers.js) | `transformers.js` | `.onnx`, `.onnx_data`, `.onnx_data_<n>` | `tokenizer.json` |
-| [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) | `onnx` | `.onnx`, `.onnx_data`, `.onnx_data_<n>` | `tokenizer.json` |
+| [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) | `onnx`, `onnxruntime-web` | `.onnx`, `.onnx_data`, `.onnx_data_<n>` | `tokenizer.json` |
 | [WebLLM](https://webllm.mlc.ai/) | `mlc-llm` | `params_shard_<n>.bin` | `tokenizer.json` |
-| [LiteRT.js](https://developers.google.com/edge/litert) / [MediaPipe](https://developers.google.com/edge/mediapipe/solutions/guide) | `litert`, `tflite` | `.tflite`, `.task`, `.litertlm` | — |
+| [LiteRT.js](https://developers.google.com/edge/litert) / [MediaPipe](https://developers.google.com/edge/mediapipe/solutions/guide) | `litert`, `tflite`, `mediapipe` | `.tflite`, `.task`, `.litertlm` | — |
 | [wllama](https://github.com/ngxson/wllama) / llama.cpp-WASM | `gguf` | `.gguf` (≤ 20 GiB) | — |
 
 Two of those patterns are deliberately narrow. A bare `.bin` is far too generic
@@ -253,7 +253,7 @@ follow the same convention, so both runtimes share the pattern. An
 external-data file is only hashed when the `.onnx` graph it belongs to sits next
 to it under the same name.
 
-GGUF carries the one size gate. It is the only format here that is not
+GGUF carries an extra per-file size gate. It is the only format here that is not
 web-exclusive (overwhelmingly a desktop llama.cpp / Ollama format, and its tag
 alone spans roughly 200,000 models), but the llama.cpp WebAssembly builds do run
 it in a browser, so it is in scope. A **20 GiB per-file ceiling** keeps the
@@ -261,11 +261,59 @@ section to shards a browser could plausibly fetch and cache, excluding the
 datacenter-scale quantizations that share the tag. The ceiling applies per file:
 large GGUF models ship as numbered shards.
 
+#### Checks beyond tag and format
+
+A runtime tag and a file format still admit files no browser runs. The `tflite`,
+`onnx`, and `gguf` tags mark a file format and say nothing about the target device, and MLC's weight
+shards are identical for its native and WebGPU builds. Five checks close the
+gaps found in the list itself:
+
+| Check | Applies to | Rule |
+| --- | --- | --- |
+| WebGPU library | WebLLM | An MLC repo is kept when MLC has published a WebGPU library for it in [`mlc-ai/binary-mlc-llm-libs`](https://github.com/mlc-ai/binary-mlc-llm-libs), when it ships its own `.wasm` library, or when its `mlc-chat-config.json` matches a model with a published library in architecture, quantization, and layer shapes (fine-tunes run on the base model's library). |
+| GGUF architecture | wllama | The repo's GGUF architecture, as the Hub reports it, must be one that llama.cpp loads, read from its [`src/llama-arch.cpp`](https://github.com/ggml-org/llama.cpp/blob/master/src/llama-arch.cpp) on each run. This removes diffusion, video, speech, and control-vector files that share the `gguf` tag. Multimodal projectors (`clip`) stay. |
+| Edge TPU | LiteRT, MediaPipe | `*_edgetpu.tflite` files are dropped: they run only on Google's Edge TPU accelerator. |
+| Size per model | All | The files of one model (a GGUF file and its shards, an ONNX graph and its external data, a folder of MLC shards, or a single LiteRT file) must add up to **32 GiB** or less, just above the largest model WebLLM ships (Llama 3.1 70B at 3 bits). |
+| Files per repo | All | Repos with more than **1,000** weight files are dropped whole. These are machine-generated collections, such as tens of thousands of auto-generated research classifiers. |
+
+The files-per-repo cap has a known cost: it also drops
+`programasweights/paw-programs`, about 2,800 LoRA adapters of which roughly 700
+are small GPT-2 adapters that project runs in the browser.
+
+The MLC and GGUF checks read their reference lists from GitHub. A run that
+cannot reach GitHub logs a warning and skips that check, keeping the files as
+before. Each run's summary counts the files every check removed; set
+`HF_REJECTED_CSV` to a path to also write each rejected file out for review.
+
 Candidates are paged **within each runtime tag** (top 2,000 by downloads each,
 unioned and capped at 10,000 models overall). That ordering matters: the Hub's
 global top is dominated by server-side models, so filtering a global
 most-downloaded list after the fact would surface only a few hundred
 web-runnable models and miss the long tail that actually runs in a browser.
+
+#### Runtime model lists
+
+Tags miss some models a runtime ships with: WebLLM's own `mlc-ai` builds of
+Phi-4-mini, Qwen3.5, OLMo-2, and Ministral-3 carry no `mlc-llm` tag. So the
+models each runtime publishes as supported are added on top of the tag listing
+and its 10,000-model cap, read fresh on every run:
+
+| Runtime | List | Source |
+| --- | --- | --- |
+| WebLLM | Prebuilt models (`prebuiltAppConfig`) | [`src/config.ts`](https://github.com/mlc-ai/web-llm/blob/main/src/config.ts) |
+| Transformers.js | Default model of each pipeline task | [`src/pipelines/index.js`](https://github.com/huggingface/transformers.js/blob/main/packages/transformers/src/pipelines/index.js), read from the latest npm release |
+| LiteRT-LM.js / LiteRT.js | [Web LLM Models](https://huggingface.co/collections/litert-community/web-llm-models-68c1d5e66b5461ef41bc4943) and [Web Classical Models](https://huggingface.co/collections/litert-community/web-classical-models-6a1fc1ba70a35860474350ad) collections, including nested collections | Hugging Face collections API |
+| wllama | Models recommended by its [demo app](https://huggingface.co/spaces/ngxson/wllama) | [`examples/main/overlay/src/lib/wllama/models.generated.json`](https://github.com/ngxson/wllama/blob/master/examples/main/overlay/src/lib/wllama/models.generated.json) |
+| ONNX Runtime Web | Models the [WebNN Developer Preview](https://microsoft.github.io/webnn-developer-preview/) demos run (ONNX Runtime Web publishes no list of its own) | [`fetch_models.js`](https://github.com/microsoft/webnn-developer-preview/blob/main/fetch_models.js) |
+
+Listed models still pass through the format
+filter and every check below. A list that cannot be fetched logs a warning and
+contributes nothing that run.
+
+Gated repos, such as the Gemma models under the Gemma license, mask the
+SHA-256 in their tree listing (`lfs.oid` reads `****…`) until the account that
+owns `HF_TOKEN` has accepted the repo's terms. Until then their weights count as
+unhashable and the repo contributes nothing.
 
 #### Sidecars: the tokenizer, and nothing else
 

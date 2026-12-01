@@ -147,15 +147,258 @@ function externalDataGraph(path) {
   return path.match(ONNX_EXTERNAL_DATA)?.[1];
 }
 
+// The Edge TPU compiler writes `<model>_edgetpu.tflite`, a graph whose
+// operators run only on Google's Edge TPU accelerator through a custom operator
+// that no browser runtime implements.
+const EDGE_TPU = /_edgetpu\.tflite$/i;
+
 const WEB_RUNTIMES = [
   { tag: 'transformers.js', ext: ONNX, sidecar: SIDECAR },          // Transformers.js
   { tag: 'onnx', ext: ONNX, sidecar: SIDECAR },                     // ONNX Runtime Web
+  { tag: 'onnxruntime-web', ext: ONNX, sidecar: SIDECAR },          // ONNX Runtime Web
   { tag: 'mlc-llm', ext: /(^|\/)params_shard_\d+\.bin$/i,           // WebLLM (MLC shards)
     sidecar: SIDECAR },
-  { tag: 'litert', ext: /\.(tflite|task|litertlm)$/i },             // LiteRT.js / MediaPipe
-  { tag: 'tflite', ext: /\.(tflite|task|litertlm)$/i },             // TensorFlow Lite / MediaPipe
+  { tag: 'litert', ext: /\.(tflite|task|litertlm)$/i,               // LiteRT.js / MediaPipe
+    exclude: EDGE_TPU },
+  { tag: 'tflite', ext: /\.(tflite|task|litertlm)$/i,               // TensorFlow Lite / MediaPipe
+    exclude: EDGE_TPU },
+  { tag: 'mediapipe', ext: /\.(tflite|task|litertlm)$/i,            // MediaPipe Tasks for Web
+    exclude: EDGE_TPU },
   { tag: 'gguf', ext: /\.gguf$/i, maxBytes: GGUF_MAX_BYTES },       // wllama / llama.cpp-WASM
 ];
+
+// Models the in-browser runtimes themselves name as supported. Hub tags miss
+// some of them: WebLLM's own `mlc-ai` builds of Phi-4-mini, Qwen3.5, OLMo-2,
+// and Ministral-3 carry no `mlc-llm` tag, so the tag listing never finds them.
+// Each list is read on every run, and the models it names join the union
+// whatever their tags or downloads, under the runtime that published the list.
+// They still go through the format filter and every check below.
+// - WebLLM: `prebuiltAppConfig` in `src/config.ts`, the models WebLLM loads by
+//   ID out of the box.
+// - Transformers.js: the default model of each pipeline task, which
+//   `pipeline(task)` downloads when the caller names no model.
+// - LiteRT: the "Web LLM Models" collection, which the LiteRT-LM JS API
+//   documents as the models it supports, and the "Web Classical Models"
+//   collection for LiteRT.js (with the collections it nests).
+// - wllama: the models its demo app recommends
+//   (https://huggingface.co/spaces/ngxson/wllama), which the app reads from
+//   `examples/main/overlay/src/lib/wllama/models.generated.json`.
+// - ONNX Runtime Web: the project publishes no model list of its own. The
+//   closest is Microsoft's WebNN Developer Preview, whose `fetch_models.js`
+//   downloads the models its ONNX Runtime Web demos run.
+const RUNTIME_LISTS = [
+  {
+    name: 'WebLLM prebuilt models', tag: 'mlc-llm',
+    url: 'https://raw.githubusercontent.com/mlc-ai/web-llm/main/src/config.ts',
+    pattern: /model:\s*"https:\/\/huggingface\.co\/([\w.-]+\/[\w.-]+)/g,
+  },
+  {
+    name: 'Transformers.js pipeline defaults', tag: 'transformers.js',
+    url: 'https://cdn.jsdelivr.net/npm/@huggingface/transformers/src/pipelines/index.js',
+    pattern: /default:\s*\{[^}]*?model:\s*['"]([\w.-]+\/[\w.-]+)['"]/g,
+  },
+  {
+    name: 'wllama demo models', tag: 'gguf',
+    url: 'https://raw.githubusercontent.com/ngxson/wllama/master/examples/main/overlay/src/lib/wllama/models.generated.json',
+    pattern: /"repo":\s*"([\w.-]+\/[\w.-]+)"/g,
+  },
+  {
+    name: 'WebNN Developer Preview models', tag: 'onnxruntime-web',
+    url: 'https://raw.githubusercontent.com/microsoft/webnn-developer-preview/main/fetch_models.js',
+    pattern: /url:\s*"([\w.-]+\/[\w.-]+)\/resolve\//g,
+  },
+  {
+    name: 'LiteRT web collections', tag: 'litert',
+    collections: [
+      'litert-community/web-llm-models-68c1d5e66b5461ef41bc4943',
+      'litert-community/web-classical-models-6a1fc1ba70a35860474350ad',
+    ],
+  },
+];
+
+// The model IDs one runtime list names, or none if it is unavailable. Fails
+// open like the checks: the tag listing still covers most of these models.
+async function fetchRuntimeList(list) {
+  try {
+    if (list.collections) {
+      const ids = new Set();
+      const queue = [...list.collections];
+      const seen = new Set();
+      while (queue.length) {
+        const slug = queue.shift();
+        if (seen.has(slug)) continue;
+        seen.add(slug);
+        const { data } = await hfGet(`${HF_API}/collections/${slug}`);
+        for (const item of data.items ?? []) {
+          if (item.type === 'model') ids.add(item.id);
+          else if (item.type === 'collection' && item.slug) queue.push(item.slug);
+        }
+      }
+      return [...ids];
+    }
+    const { data } = await axios.get(list.url, {
+      headers: { 'User-Agent': UA }, responseType: 'text', timeout: 30000,
+    });
+    const ids = [...new Set([...data.matchAll(list.pattern)].map((m) => m[1]))];
+    if (!ids.length) throw new Error('no models parsed');
+    return ids;
+  } catch (err) {
+    console.log(`[huggingface] WARNING: ${list.name} unavailable (${err.message}).`);
+    return [];
+  }
+}
+
+// A tag and a file format together still admit files no browser runs: the
+// `tflite`, `onnx`, and `gguf` tags mark a file format and say nothing about
+// the target device, and MLC's weight shards are the same for its native and
+// WebGPU builds. The checks
+// below close the gaps that showed up in the list itself. Each rejected file is
+// counted under the rule that removed it, so a run's summary shows what each
+// rule costs; set `HF_REJECTED_CSV` to a path to also write every rejected file
+// out for review.
+
+// wllama runs whatever its bundled llama.cpp can load, and the `gguf` tag also
+// covers diffusion, video, speech, and control-vector files that llama.cpp
+// cannot. The Hub reports each repo's GGUF architecture, so a repo is accepted
+// only when llama.cpp lists that architecture in `src/llama-arch.cpp`, read from
+// its default branch on each run so new architectures arrive without a code
+// change. The list includes `clip`, the architecture of the multimodal
+// projectors (`mmproj`) that wllama loads next to vision and audio models.
+// Repos the Hub could not parse report no architecture and are kept.
+const LLAMA_ARCH_URL =
+  'https://raw.githubusercontent.com/ggml-org/llama.cpp/master/src/llama-arch.cpp';
+
+// WebLLM runs an MLC model only with a model library compiled to WebGPU, and
+// most MLC repos on the Hub are native builds (`q4f16_0` and other layouts
+// WebLLM has never compiled). MLC publishes every WebGPU library it has built in
+// `mlc-ai/binary-mlc-llm-libs`, named `<model>-<quantization>...-webgpu.wasm`
+// after the `<model>-<quantization>-MLC` repo it was built for. An MLC repo is
+// accepted when one of these holds:
+// - a published WebGPU library carries the repo's name;
+// - the repo ships its own `.wasm` library;
+// - the repo's `mlc-chat-config.json` matches one of those library models in
+//   architecture, quantization, and layer shapes, so the library runs its
+//   weights (fine-tunes of a supported model). Vocabulary size is left out of
+//   the match: it is not compiled into the library, and WebLLM itself runs
+//   Hermes-2-Pro-Mistral-7B, whose vocabulary differs from Mistral's, on the
+//   Mistral library.
+const MLC_LIBS_URL =
+  'https://api.github.com/repos/mlc-ai/binary-mlc-llm-libs/git/trees/main?recursive=1';
+const MLC_SHAPE_KEYS = [
+  'hidden_size', 'num_hidden_layers', 'num_attention_heads', 'num_key_value_heads',
+  'intermediate_size', 'head_dim',
+];
+
+// Per-variant ceiling on the bytes a browser must hold to run one model: a GGUF
+// file with its numbered shards, an ONNX graph with its external data, a folder
+// of MLC shards, or a single LiteRT file. The ceiling sits just above the
+// largest model WebLLM ships (Llama 3.1 70B at 3 bits, 31,153 MB of GPU memory),
+// so it removes only models no browser runtime targets, such as 235B and 405B
+// builds. Variants over it are dropped whole: half a model is no use to anyone.
+const VARIANT_MAX_BYTES = 32 * 1024 ** 3; // 32 GiB
+
+// Per-repo ceiling on weight files. The largest real model repos here hold a
+// few hundred files (MLC shards of a 235B model, about 570). Repos past the
+// ceiling are machine-generated collections, such as tens of thousands of
+// auto-generated research classifiers, where no single file is fetched by
+// enough sites for a shared cache to help. Such repos are dropped whole. The
+// cap also drops `programasweights/paw-programs`, a collection of about 2,800
+// LoRA adapters; roughly 700 of them are the small GPT-2 adapters that project
+// runs in the browser through llama.cpp compiled to WebAssembly.
+const REPO_MAX_FILES = 1_000;
+
+// Turn a GGUF shard (`<name>-00001-of-00003.gguf`), an ONNX external-data file,
+// or an MLC shard into the key of the variant it belongs to, so that sizes add
+// up per model and the cap above drops whole models.
+function variantKey(path) {
+  const graph = externalDataGraph(path);
+  if (graph) return graph;
+  const shard = path.match(/^(.*)-\d{5}-of-\d{5}\.gguf$/i);
+  if (shard) return `${shard[1]}.gguf`;
+  if (/(^|\/)params_shard_\d+\.bin$/i.test(path)) return path.replace(/[^/]*$/, '');
+  return path;
+}
+
+// The architecture names llama.cpp loads, or null if the list is unavailable.
+// Fails open: a run that cannot read the list keeps every GGUF repo, as it did
+// before this check, so a GitHub outage cannot empty the GGUF part of the list.
+async function fetchLlamaArchitectures() {
+  try {
+    const { data } = await axios.get(LLAMA_ARCH_URL, { headers: { 'User-Agent': UA }, timeout: 30000 });
+    const names = [...data.matchAll(/\{\s*LLM_ARCH_\w+\s*,\s*"([^"]+)"\s*\}/g)].map((m) => m[1]);
+    if (names.length < 50) throw new Error(`only ${names.length} architectures parsed`);
+    return new Set(names);
+  } catch (err) {
+    console.log(`[huggingface] WARNING: llama.cpp architectures unavailable (${err.message}); GGUF architecture check skipped.`);
+    return null;
+  }
+}
+
+// The WebGPU library names (`<model>-<quantization>`) and the shapes of the
+// models they were built for, or null if the library list is unavailable.
+// Fails open for the same reason as `fetchLlamaArchitectures()`.
+async function fetchMlcWebLibraries() {
+  try {
+    const headers = {
+      'User-Agent': UA,
+      ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
+    };
+    const { data } = await axios.get(MLC_LIBS_URL, { headers, timeout: 30000 });
+    const names = new Set();
+    for (const { path } of data.tree) {
+      // Build options follow the name: `-ctx4k_cs1k`, `_cs512`, `-sw4k_cs1k`,
+      // `-ctx512_cs512_batch32`, or nothing at all.
+      const m = path.match(/([^/]+)-webgpu\.wasm$/i);
+      if (m) names.add(m[1].replace(/[-_](ctx|cs|sw|batch)\d.*$/i, ''));
+    }
+    if (!names.size) throw new Error('no WebGPU libraries listed');
+    const shapes = new Set();
+    await mapLimit([...names], TREE_CONCURRENCY, async (name) => {
+      const shape = mlcShape(await fetchMlcConfig(`mlc-ai/${name}-MLC`));
+      if (shape) shapes.add(shape);
+    });
+    return { names, shapes };
+  } catch (err) {
+    console.log(`[huggingface] WARNING: MLC WebGPU libraries unavailable (${err.message}); MLC check skipped.`);
+    return null;
+  }
+}
+
+async function fetchMlcConfig(id) {
+  try {
+    const { data } = await hfGet(`${HF_HOST}/${id}/resolve/${REVISION}/mlc-chat-config.json`);
+    return typeof data === 'object' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+// What an MLC model library is specialized for: architecture, quantization,
+// and tensor shapes. Two repos with the same shape run on the same library.
+function mlcShape(config) {
+  if (!config?.model_type || !config.quantization) return null;
+  const mc = config.model_config ?? {};
+  const dims = MLC_SHAPE_KEYS.map((k) => mc[k] ?? mc.text_config?.[k] ?? null);
+  return JSON.stringify([config.model_type, config.quantization, ...dims]);
+}
+
+// Whether WebLLM can run this MLC repo (see `MLC_LIBS_URL`).
+async function mlcRunsOnWeb(model, files, libs) {
+  if (!libs) return true;
+  if (libs.names.has(model.id.split('/').pop().replace(/-MLC$/i, ''))) return true;
+  if ([...files].some((p) => /\.wasm$/i.test(p))) return true;
+  return libs.shapes.has(mlcShape(await fetchMlcConfig(model.id)));
+}
+
+// Reference data the checks read once per run (set in `run()`).
+let refs = { llamaArchs: null, mlcLibs: null };
+
+// Every file a check removed, for `HF_REJECTED_CSV`.
+const rejected = [];
+function reject(stats, rule, model, path, size) {
+  stats.rejected[rule] = (stats.rejected[rule] || 0) + 1;
+  rejected.push({ rule, id: model.id, path, size });
+}
 
 // Percent-encode a repo-relative path for use in a URL. Hub filenames are
 // user-chosen and routinely contain spaces, commas, and `+` (quantization
@@ -231,7 +474,10 @@ async function fetchWebRunnableModels() {
   for (const runtime of WEB_RUNTIMES) {
     const models = await fetchPaged(
       `${HF_API}/models`,
-      { filter: runtime.tag, sort: 'downloads', direction: -1, limit: PAGE_SIZE },
+      {
+        filter: runtime.tag, sort: 'downloads', direction: -1, limit: PAGE_SIZE,
+        expand: ['downloads', 'gguf'],
+      },
       PER_TAG_MODELS,
     );
     let fresh = 0;
@@ -240,7 +486,7 @@ async function fetchWebRunnableModels() {
       if (!id) continue;
       let entry = byId.get(id);
       if (!entry) {
-        entry = { id, downloads: m.downloads || 0, runtimes: [] };
+        entry = { id, downloads: m.downloads || 0, ggufArch: m.gguf?.architecture, runtimes: [] };
         byId.set(id, entry);
         fresh++;
       }
@@ -251,9 +497,30 @@ async function fetchWebRunnableModels() {
     );
   }
 
-  return [...byId.values()]
+  const models = [...byId.values()]
     .sort((a, b) => b.downloads - a.downloads)
     .slice(0, MAX_MODELS);
+
+  // Models a runtime names as its own are added on top of the download-ranked
+  // union and the cap, since a runtime's list is a stronger signal than either.
+  const included = new Map(models.map((m) => [m.id, m]));
+  for (const list of RUNTIME_LISTS) {
+    const runtime = WEB_RUNTIMES.find((r) => r.tag === list.tag);
+    const ids = await fetchRuntimeList(list);
+    let fresh = 0;
+    for (const id of ids) {
+      let entry = included.get(id);
+      if (!entry) {
+        entry = byId.get(id) ?? { id, downloads: 0, runtimes: [] };
+        included.set(id, entry);
+        models.push(entry);
+        fresh++;
+      }
+      if (!entry.runtimes.includes(runtime)) entry.runtimes.push(runtime);
+    }
+    console.log(`[huggingface] ${list.name}: ${ids.length} models (${fresh} new).`);
+  }
+  return models;
 }
 
 // List a model repo's files with sizes and LFS digests. One request per model
@@ -318,7 +585,20 @@ async function modelRecords(model, stats, cache) {
   const files = new Set(
     tree.filter((e) => e.type === 'file' && e.path).map((e) => e.path),
   );
-  const weights = [];
+  // Runtimes whose repo-level check this repo fails, with the failing rule.
+  const blocked = new Map();
+  for (const r of model.runtimes) {
+    if (r.tag === 'gguf' && refs.llamaArchs && model.ggufArch &&
+        !refs.llamaArchs.has(model.ggufArch)) {
+      blocked.set(r, 'gguf-architecture');
+    }
+    if (r.tag === 'mlc-llm' && [...files].some((p) => r.ext.test(p)) &&
+        !(await mlcRunsOnWeb(model, files, refs.mlcLibs))) {
+      blocked.set(r, 'mlc-no-webgpu-library');
+    }
+  }
+
+  let weights = [];
   const sidecars = [];
   for (const entry of tree) {
     if (entry.type !== 'file' || !entry.path) continue;
@@ -331,16 +611,39 @@ async function modelRecords(model, stats, cache) {
       continue;
     }
 
-    // Eligible if any runtime claiming this model loads this format, and the
-    // file is within that runtime's size ceiling (currently GGUF only).
+    // Eligible if any runtime claiming this model loads this format, passes
+    // that runtime's checks, and fits its size ceiling (currently GGUF only).
     const matches = model.runtimes.filter((r) => r.ext.test(entry.path));
     if (matches.length) {
-      const fits = matches.some((r) => !r.maxBytes || size <= r.maxBytes);
+      const open = matches.filter((r) => !blocked.has(r) && !r.exclude?.test(entry.path));
+      if (!open.length) {
+        reject(stats, blocked.get(matches[0]) ?? 'edge-tpu', model, entry.path, size);
+        continue;
+      }
+      const fits = open.some((r) => !r.maxBytes || size <= r.maxBytes);
       if (fits) weights.push({ entry, size });
       else stats.oversized++;
     } else if (model.runtimes.some((r) => r.sidecar?.test(entry.path))) {
       sidecars.push({ entry, size });
     }
+  }
+
+  // Drop whole model variants too large for any browser to hold.
+  const variantBytes = new Map();
+  for (const { entry, size } of weights) {
+    const key = variantKey(entry.path);
+    variantBytes.set(key, (variantBytes.get(key) ?? 0) + size);
+  }
+  weights = weights.filter(({ entry, size }) => {
+    if (variantBytes.get(variantKey(entry.path)) <= VARIANT_MAX_BYTES) return true;
+    reject(stats, 'variant-size', model, entry.path, size);
+    return false;
+  });
+
+  // Drop machine-generated collections whole.
+  if (weights.length > REPO_MAX_FILES) {
+    for (const { entry, size } of weights) reject(stats, 'repo-file-count', model, entry.path, size);
+    weights = [];
   }
 
   if (!weights.length) return [];
@@ -387,12 +690,22 @@ export async function run() {
     `concurrency=${TREE_CONCURRENCY}...`,
   );
 
+  refs = {
+    llamaArchs: await fetchLlamaArchitectures(),
+    mlcLibs: await fetchMlcWebLibraries(),
+  };
+  console.log(
+    `[huggingface] Checks: ${refs.llamaArchs?.size ?? 'no'} llama.cpp architectures, ` +
+    `${refs.mlcLibs?.names.size ?? 'no'} MLC WebGPU libraries ` +
+    `(${refs.mlcLibs?.shapes.size ?? 0} model shapes).`,
+  );
+
   const cache = loadHashCache(CACHE_SOURCE);
   if (cache.size) console.log(`[huggingface] ${cache.size} hashes remembered from earlier runs.`);
 
   const stats = {
     fromLfs: 0, fromDownload: 0, fromCache: 0, sidecars: 0,
-    oversized: 0, orphaned: 0, omitted: 0, unreachable: 0, retry: [],
+    oversized: 0, orphaned: 0, omitted: 0, unreachable: 0, retry: [], rejected: {},
   };
   const perModel = await mapLimit(models, TREE_CONCURRENCY, async (model, i) => {
     const records = await modelRecords(model, stats, cache);
@@ -444,6 +757,18 @@ export async function run() {
       `limiting after the retry pass${HF_TOKEN ? '' : '. Set HF_TOKEN (free, ' +
       'huggingface.co/settings/tokens) for a complete run'}.`,
     );
+  }
+
+  const rules = Object.entries(stats.rejected);
+  console.log(
+    `[huggingface] Rejected by checks: ` +
+    (rules.length ? rules.map(([rule, n]) => `${n} ${rule}`).join(', ') : 'none') + '.',
+  );
+  if (process.env.HF_REJECTED_CSV) {
+    const rows = rejected.map((r) =>
+      [r.rule, r.id, encodePath(r.path), r.size].join(','));
+    fs.writeFileSync(process.env.HF_REJECTED_CSV, ['rule,model,path,size', ...rows].join('\n') + '\n');
+    console.log(`[huggingface] Wrote ${rows.length} rejected files to '${process.env.HF_REJECTED_CSV}'.`);
   }
 
   console.log(
