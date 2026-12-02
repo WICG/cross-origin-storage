@@ -92,9 +92,11 @@ One risk remains: the PHL's AI section admits models on hub download counts, and
 
 Uneven PHL coverage (see [question 03](#03-have-you-considered-whether-your-use-cases-are-sufficiently-diverse)) could also leave communities whose resources fall below the thresholds with fewer performance benefits.
 
-## 08. How might features of your specification affect individuals' psychological well-being?
+## 08. How might features of your specification affect individuals' psychological well-being, including stress, social interactions, or susceptibility to compulsive use?
 
-COS has little direct effect on well-being. It shows no prompts, notifications, or UI on web pages, and does not change what content people see. Its effects are faster loads and fewer downloads. Users who worry about being tracked through a shared cache have the controls described in [question 05](#05-can-people-choose-not-to-use-features-of-your-specification), and the privacy mitigations hold without users having to make decisions about them. A user agent that asks the user to free up storage under pressure should do so sparingly.
+COS has little direct effect on well-being. It shows no prompts, notifications, or UI on web pages, adds no channel between people, and does not change what content people see, so it offers no new primitive for harassment, manipulative design, or compulsive use. Its effects are faster loads and fewer downloads.
+
+The stress COS could cause comes from surveillance: the worry that a shared cache reveals where someone has been. The privacy mitigations, including a rate limit in the form of the [cross-site lookup budget](README.md#cross-site-lookup-budget), hold without users having to make decisions about them. Users who want more control have the opt-outs described in [question 05](#05-can-people-choose-not-to-use-features-of-your-specification). A user agent that asks the user to free up storage under pressure should do so sparingly.
 
 ## 09. What are the power dynamics at play in implementations of your specification?
 
