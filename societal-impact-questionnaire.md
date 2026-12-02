@@ -14,7 +14,7 @@ COS is a progressive enhancement. Every refusal, whatever its cause, is a `NotFo
 - **Sharing compiled artifacts.** Compiled Wasm modules, GPU pipelines, and WebNN graphs derived from COS files could be reused across sites. The explainer scopes this under [derived artifacts](README.md#derived-artifacts) and charges any reuse that could carry page-chosen data to the lookup budget.
 - **Users seeding files themselves.** The specification anticipates a settings UI where users [add files they already have on disk](https://wicg.github.io/cross-origin-storage/#manually-added-entries), such as a model they downloaded independently.
 
-Feedback has come from developers of AI runtimes, the Web Machine Learning Working Group, and browser extension engineers. Content-blocker authors, CDN operators, and accessibility practitioners are groups whose input would still be valuable.
+Feedback has come from developers of AI runtimes, the Web Machine Learning Working Group, browser extension engineers, and the content-blocking community. CDN operators and accessibility practitioners are groups whose input would still be valuable.
 
 ## 03. Have you considered whether your use cases are sufficiently diverse?
 
