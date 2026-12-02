@@ -864,7 +864,7 @@ WebGPU needs to accept shader code that carries its COS origin ([gpuweb/gpuweb#1
 
 ### Web sustainability
 
-Minimizing redundant downloads and storage is inherently beneficial for sustainability. The [Ethical Web Principles](https://w3ctag.github.io/ethical-web-principles/) state that the Web [_"is an environmentally sustainable platform"_](https://w3ctag.github.io/ethical-web-principles/#sustainable) and suggest _"lowering carbon emissions by minimizing data storage and processing requirements"_, which is what COS does for large files the user may already have on their device. Sharing [derived artifacts](#derived-artifacts) would also save the energy of recompiling the same shaders and models on every site. Lower storage duplication reduces pressure to buy devices with more storage.
+Minimizing redundant downloads and storage is inherently beneficial for sustainability. The [Ethical Web Principles](https://w3ctag.github.io/ethical-web-principles/) state that the Web [_"is an environmentally sustainable platform"_](https://w3ctag.github.io/ethical-web-principles/#sustainable) and suggest _"lowering carbon emissions by minimizing data storage and processing requirements"_, which is what COS does for large files the user may already have on their device. Storing each file once also reduces pressure to buy devices with more storage. Sharing [derived artifacts](#derived-artifacts) would cut processing as well, saving the energy of recompiling the same shaders and models on every site.
 
 The [societal impact questionnaire](societal-impact-questionnaire.md) covers this and the other societal effects of COS.
 
