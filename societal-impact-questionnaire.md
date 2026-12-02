@@ -93,7 +93,7 @@ The stress COS could cause comes from surveillance: the worry that a shared cach
 
 ## 10. What points of centralization does your feature bring to the web platform?
 
-The PHL is the one central point. A single list sets the baseline of files any origin may discover, which gives its maintainers influence over global sharing. The benefit is a privacy guarantee that is the same in every browser and open to audit. Per-vendor lists would fragment the guarantee and be opaque (see [Alternatives considered](public-hash-list/phl-explainer.md#alternatives-considered)).
+The PHL is the one central point. A single list sets the baseline of files any origin may discover, which gives its maintainers influence over global sharing. The benefit is a baseline that is shared across browsers and open to audit. Per-vendor lists alone would fragment that baseline and be opaque (see [Alternatives considered](public-hash-list/phl-explainer.md#alternatives-considered)).
 
 The PHL explainer bounds that influence:
 
