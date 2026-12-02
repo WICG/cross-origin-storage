@@ -1,17 +1,5 @@
 # [Self-Review Questionnaire: Societal Impact](https://www.w3.org/TR/societal-impact-questionnaire/)
 
-This self-review covers the Cross-Origin Storage (COS) [explainer](README.md), [specification](https://wicg.github.io/cross-origin-storage/), and the companion [Public Hash List (PHL)](public-hash-list/phl-explainer.md). The [security and privacy questionnaire](security-privacy-questionnaire.md) and the [privacy analysis](privacy.md) cover the privacy questions in depth, so the answers below link to them.
-
-## Measuring impact
-
-COS is designed so that its effects can be counted in aggregate, without collecting data about individual people:
-
-- **Bytes not downloaded.** A resource served from COS through one of the host integrations appears in [Resource Timing](README.md#resource-timing) with `deliveryType` set to `"cross-origin-storage"`, `transferSize` of `0`, and `encodedBodySize` set to the stored size ([w3c/resource-timing#439](https://github.com/w3c/resource-timing/issues/439)). Sites and real-user monitoring providers can count hits and bytes saved with the tools they already use.
-- **Developer adoption.** The [COS extension](https://chromewebstore.google.com/detail/cross-origin-storage/denpnpcgjgikjpoglpjefakmdcbmlgih) polyfills the API on every page, and early integrations exist in Transformers.js, wllama, Flutter, Apache TVM, MLC WebLLM, Emscripten, and the [Vite](https://github.com/tomayac/vite-plugin-cross-origin-storage) and [Nuxt](https://github.com/danielroe/cross-origin-storage) build plugins. A [survey of these call sites](https://github.com/WICG/cross-origin-storage/issues/61) already changed the API shape once.
-- **PHL composition.** The [source overlap page](https://wicg.github.io/cross-origin-storage/public-hash-list/implementation/) is regenerated with every weekly build and shows what the list holds and which sources vouch for each hash.
-
-The parameters most likely to need adjusting are deliberately left to user agents or to PHL governance, so they can change without a specification change: the size of the [cross-site lookup budget](README.md#cross-site-lookup-budget) (on the order of 8 to 16 lookups per week), the storage and write limits, the HTTP Archive k-anonymity threshold (100 sites), and the model-hub download threshold (10,000 downloads in 30 days). If hit rates stay low because these are too strict, they can be relaxed. If an attack from the [privacy analysis](privacy.md) proves practical, they can be tightened. A PHL entry that turns out to reveal something about the people who hold it has an [emergency removal](public-hash-list/phl-explainer.md#change-process) path, and a user agent can drop any entry from its own copy at any time.
-
 ## 01. What kinds of activities do you anticipate your specification becoming a critical part of?
 
 The [use cases](README.md#use-cases) are on-device AI inference with large models, web apps built on large Wasm modules (such as Flutter's CanvasKit), popular JavaScript libraries and frameworks, web games built on engines like Godot or Unity, and large web fonts. On-device AI is the most consequential: a multi-gigabyte model that every site must download separately is impractical on slow or metered connections, so COS can decide whether a local model is usable at all.
@@ -32,6 +20,8 @@ Feedback has come from developers of AI runtimes, the Web Machine Learning Worki
 
 The five use cases span different resource types, sizes, and developer communities, and the API deliberately avoids special-casing AI models (see [Solving the problem only for AI models](README.md#solving-the-problem-only-for-ai-models)). Implementation plans for [Chromium, Firefox, WebKit, Ladybird, and Servo](browsers/) test the design against different engine architectures.
 
+Early adopters are similarly varied. Integrations exist in AI runtimes (Transformers.js, wllama, Apache TVM, and MLC WebLLM), a UI framework (Flutter), a compiler toolchain (Emscripten), and build tools (the [Vite](https://github.com/tomayac/vite-plugin-cross-origin-storage) and [Nuxt](https://github.com/danielroe/cross-origin-storage) plugins), and the [COS extension](https://chromewebstore.google.com/detail/cross-origin-storage/denpnpcgjgikjpoglpjefakmdcbmlgih) polyfills the API on every page for testing. A [survey of these call sites](https://github.com/WICG/cross-origin-storage/issues/61) has already changed the API shape once.
+
 The PHL is where bias is most likely to enter. Most of its curated sources are large CDNs and services operated by a small number of companies, and its AI section currently draws on one model hub, Hugging Face. Resources popular in regional ecosystems, served from regional CDNs, or used by communities with smaller download counts may fall below the thresholds, so users of those resources would see fewer benefits. Two sources partly correct for this: the HTTP Archive source admits any file found on at least 100 distinct sites regardless of who serves it, and Google Fonts covers every Unicode subset of every family in its catalog, including non-Latin scripts. Anyone can propose a [manual addition](public-hash-list/phl-explainer.md#manual-additions) or a new source, and the PHL explainer names further CDNs and font providers as next steps.
 
 ## 04. What risks do you see in features of your specification being misused, or used differently from how you intended?
@@ -49,6 +39,8 @@ Accidental misuse:
 - **Treating a miss as proof of absence.** A `NotFoundError` can result from scoping, the PHL, the user activation gate, the budget, or GREASE'ing. The explainer instructs developers to always fall back to the network.
 
 The broader threat model differs from most storage APIs because the cache is shared across sites by design. The design accepts that and routes every lookup through one explicit API, so the user agent can count, delay, or decline each one (see [More tractable than classic fingerprinting](privacy.md#more-tractable-than-classic-fingerprinting)).
+
+The mitigations' parameters are left to user agents or to PHL governance, so they can change without a specification change: the size of the [cross-site lookup budget](README.md#cross-site-lookup-budget) (on the order of 8 to 16 lookups per week), the storage and write limits, the HTTP Archive k-anonymity threshold (100 sites), and the model-hub download threshold (10,000 downloads in 30 days). If an attack from the [privacy analysis](privacy.md) proves practical, they can be tightened. If hit rates stay low because they are too strict, they can be relaxed.
 
 ## 05. Can people choose not to use features of your specification?
 
@@ -108,7 +100,7 @@ The PHL is the one central point. A single list decides which files any origin m
 The PHL explainer bounds that gatekeeping power:
 
 - The list is modeled on the Public Suffix List and proposed for WHATWG governance, with editors from at least two browser vendors, two-organization approval for manual additions, a thirty-day comment period for source changes, and escalation to the WHATWG Steering Group.
-- The build pipeline is public and reproducible, so anyone can regenerate and challenge every entry.
+- The build pipeline is public and reproducible, so anyone can regenerate and challenge every entry. The [source overlap page](https://wicg.github.io/cross-origin-storage/public-hash-list/implementation/), regenerated with every weekly build, shows what the list holds and which sources vouch for each hash.
 - The list only gates the global scope. Same-site and list sharing work without it.
 - Presence on the list never forces disclosure. A user agent may drop entries from its own copy at any time.
 
@@ -136,7 +128,7 @@ Some effects run the other way:
 - GREASE'ing deliberately causes some re-downloads. User agents must not apply it to very large files.
 - The PHL pipeline runs weekly. A committed [download cache](public-hash-list/implementation/README.md#download-cache) keeps it from re-fetching unchanged files, which saves about 43,000 requests and 3 GiB per run.
 
-The [Resource Timing](README.md#resource-timing) integration lets sites measure the bytes they no longer transfer.
+The savings can be measured in aggregate, without collecting data about individual people. A resource served from COS through one of the host integrations appears in [Resource Timing](README.md#resource-timing) with `deliveryType` set to `"cross-origin-storage"`, a `transferSize` of `0`, and `encodedBodySize` set to the stored size ([w3c/resource-timing#439](https://github.com/w3c/resource-timing/issues/439)). Sites and real-user monitoring providers can count hits and bytes saved with the tools they already use.
 
 ## 13. What is the expected lifetime of your specification feature(s)?
 
