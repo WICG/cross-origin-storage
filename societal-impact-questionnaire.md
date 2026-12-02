@@ -43,7 +43,7 @@ The mitigations' parameters are left to user agents or to PHL governance, so the
 
 **Users** can inspect stored files and the origins that accessed them, delete individual files, and clear COS through the user agent's settings UI (see [Eviction](README.md#eviction)). Clearing a site's data removes that site's usage information from every file and resets its lookup budget and write limit. User agents may disable COS entirely or report every file as absent, and a page cannot tell that apart from an empty cache. Privacy and content-blocking extensions get APIs to list, remove, and block entries (see the [extension integration points explainer](extensions/extensions-explainer.md)). Opting out costs the user the saved downloads and nothing else.
 
-**Sites** can switch COS off for a page and every frame it embeds with `Permissions-Policy: cross-origin-storage=()`. Cross-origin iframes cannot use COS unless the embedding page opts them in.
+**Sites** can switch COS off for a page and every frame it embeds with `Permissions-Policy: cross-origin-storage=()`. Cross-origin iframes cannot use COS unless the embedding page opts them in. A test in a Chromium build with COS confirms this: with the header set, reads and writes reject with `NotAllowedError`, both on the page and in a cross-origin iframe the page had allowed to use COS. The test injected the header through a browser extension, so users can switch COS off for any site the same way.
 
 **Developers** choose what to share. Files are readable only by same-site origins by default, and global sharing (`origins: '*'`) is an explicit opt-in.
 
