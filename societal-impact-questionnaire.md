@@ -69,7 +69,7 @@ The largest benefit goes to people on slow, expensive, or metered connections an
 
 The largest risk is [attribute inference](privacy.md#attack-3-a3-attribute-inference). Files carry meaning: a font subset implies a reading language, and a model distributed by a mental health or addiction support app implies a sensitive condition. If such a file were readable by every origin, a probe could assign a user to a group that may face discrimination. Several mitigations target this:
 
-- Files are readable only by same-site origins by default, so a support site's files stay invisible to other sites unless it opts in.
+- Files are readable only by same-site origins by default, so a sentiment model that an addiction support site stores for its private journaling feature stays invisible to other sites unless that site opts in.
 - The global scope is gated by the PHL, which admits a file only once it is widespread. The HTTP Archive source counts sites by registrable domain, so a font found only on `$city.$vulnerable-group.example` pages for a hundred cities counts as one site and stays off the list.
 - The lookup budget caps how many files any site can probe.
 
