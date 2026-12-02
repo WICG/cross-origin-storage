@@ -6,7 +6,7 @@ We expect COS to become an ordinary part of how browsers cache resources, one th
 
 On-device AI is where COS becomes a true enabler. A multi-gigabyte model that every site must download separately is impractical on slow or metered connections, so COS can decide whether a local model is usable at all.
 
-COS is a progressive enhancement. Every refusal, whatever its cause, is a `NotFoundError` identical to a miss, and the fallback is always a network fetch. If COS becomes unavailable (a user agent that does not implement it, a Permissions Policy that disables it, eviction, or Incognito mode), every feature built on it keeps working. The user pays with the download, the time, and the duplicate storage that COS would have saved. For gigabyte-scale models, that cost can still be large enough to put a feature out of reach on a constrained connection.
+COS is a progressive enhancement. Every refusal, whatever its cause, is a `NotFoundError` identical to a miss, and the fallback is always a network fetch. If COS becomes unavailable (a user agent that does not implement it, a Permissions Policy that disables it, eviction, or Incognito mode), every feature built on it keeps working. The user pays with the download, the time, and the duplicate storage that COS would have saved.
 
 ## 02. What kinds of activities could your specification become a part of that you are not designing for?
 
