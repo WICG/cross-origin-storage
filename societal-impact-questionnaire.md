@@ -19,7 +19,7 @@ The five use cases span different resource types, sizes, and developer communiti
 
 Early adopters are similarly varied. Integrations exist in AI runtimes (Transformers.js, wllama, Apache TVM, and MLC WebLLM), a UI framework (Flutter), a compiler toolchain (Emscripten), and build tools (the [Vite](https://github.com/tomayac/vite-plugin-cross-origin-storage) and [Nuxt](https://github.com/danielroe/cross-origin-storage) plugins), and the [COS extension](https://chromewebstore.google.com/detail/cross-origin-storage/denpnpcgjgikjpoglpjefakmdcbmlgih) polyfills the API on every page for testing. A [survey of these call sites](https://github.com/WICG/cross-origin-storage/issues/61) has already changed the API shape once.
 
-The PHL is where bias is most likely to enter. Most of its curated sources are large CDNs and services operated by a small number of companies, and its AI section currently draws on one model hub, Hugging Face. Resources popular in regional ecosystems, served from regional CDNs, or used by communities with smaller download counts may fall below the thresholds, so users of those resources would see fewer benefits. Two sources partly correct for this: the HTTP Archive source admits any file found on a minimum number of distinct sites regardless of who serves it, and Google Fonts covers every Unicode subset of every family in its catalog, including non-Latin scripts. Anyone can propose a [manual addition](public-hash-list/phl-explainer.md#manual-additions) or a new source, and the PHL explainer names further CDNs and font providers as next steps.
+The PHL is where bias is most likely to enter. Most of its curated sources are large CDNs and services operated by a small number of companies, and its AI section currently draws on one model hub, Hugging Face. Resources popular in regional ecosystems, served from regional CDNs, or used by communities with smaller download counts may fall below the thresholds, so users of those resources would see fewer benefits. Two sources partly correct for this: the HTTP Archive source admits any file found on a minimum number of distinct sites regardless of who serves it, and Google Fonts covers every Unicode subset of every family in its catalog, including non-Latin scripts. Anyone can propose a [manual addition](public-hash-list/phl-explainer.md#manual-additions) or a new source, and the PHL explainer names further CDNs and font providers as next steps. The PHL is a suggested baseline for interoperability: user agents are free to extend global sharing beyond it, for example to resources popular among their users.
 
 ## 04. What risks do you see in features of your specification being misused, or used differently from how you intended?
 
@@ -75,7 +75,7 @@ The largest risk is [attribute inference](privacy.md#attack-3-a3-attribute-infer
 
 One risk remains: the PHL's AI section admits models on hub download counts, and a niche model (for example, one for a minority language or a specific health condition) may be held by few devices. One lookup for it can point to one person. Public review of every list change, the option for user agents to omit that section, and emergency removals keep this in check (see [Remaining risks](README.md#remaining-risks)). Reviewers with expertise in vulnerable communities would strengthen the PHL's review process.
 
-Uneven PHL coverage (see [question 03](#03-have-you-considered-whether-your-use-cases-are-sufficiently-diverse)) could also leave communities whose resources fall below the thresholds with fewer performance benefits.
+Uneven PHL coverage (see [question 03](#03-have-you-considered-whether-your-use-cases-are-sufficiently-diverse)) could also leave communities whose resources fall below the thresholds with fewer performance benefits. User agents can close such gaps by extending global sharing beyond the PHL.
 
 ## 08. How might features of your specification affect individuals' psychological well-being, including stress, social interactions, or susceptibility to compulsive use?
 
@@ -93,14 +93,14 @@ The stress COS could cause comes from surveillance: the worry that a shared cach
 
 ## 10. What points of centralization does your feature bring to the web platform?
 
-The PHL is the one central point. A single list decides which files any origin may discover, which makes its maintainers a gatekeeper for global sharing. The benefit is that the privacy guarantee is the same in every browser and open to audit. Per-vendor lists would fragment the guarantee and be opaque (see [Alternatives considered](public-hash-list/phl-explainer.md#alternatives-considered)).
+The PHL is the one central point. A single list sets the baseline of files any origin may discover, which gives its maintainers influence over global sharing. The benefit is a privacy guarantee that is the same in every browser and open to audit. Per-vendor lists would fragment the guarantee and be opaque (see [Alternatives considered](public-hash-list/phl-explainer.md#alternatives-considered)).
 
-The PHL explainer bounds that gatekeeping power:
+The PHL explainer bounds that influence:
 
 - The list is modeled on the Public Suffix List and proposed for WHATWG governance, with editors from at least two browser vendors, two-organization approval for manual additions, a thirty-day comment period for source changes, and escalation to the WHATWG Steering Group.
 - The build pipeline is public and reproducible, so anyone can regenerate and challenge every entry. The [source overlap page](https://wicg.github.io/cross-origin-storage/public-hash-list/implementation/), regenerated with every weekly build, shows what the list holds and which sources vouch for each hash.
 - The list only gates the global scope. Same-site and list sharing work without it.
-- Presence on the list never forces disclosure. A user agent may drop entries from its own copy at any time.
+- Presence on the list never forces disclosure. A user agent may drop entries from its own copy at any time, or extend global sharing beyond the list.
 
 Today, the list and its pipeline live in this WICG repository, maintained by one browser vendor's staff. The [PHL explainer](public-hash-list/phl-explainer.md) describes this as an interim step, and the move to a cross-vendor repository has not happened yet. The AI section also relies on a single model hub today. The design names it as one instance of "a recognized public model hub", and other hubs can be added through the same governance process.
 
