@@ -304,7 +304,7 @@ export function formatHashList({ core, huggingface = [], manual = [], version, c
 
   const coreBlock = [
     '// ===BEGIN SHA-256===',
-    '// Ubiquitous, corroborated resources. User agents MUST treat these as eligible.',
+    '// Ubiquitous, corroborated resources. User agents SHOULD treat these as eligible.',
     '//',
     renderSection(core),
     '// ===END SHA-256===',
@@ -336,7 +336,7 @@ export function formatHashList({ core, huggingface = [], manual = [], version, c
     '// ===BEGIN SHA-256 MANUAL===',
     '// Hand-curated additions reviewed and merged via pull request.',
     '// See manual-additions.json and .github/PULL_REQUEST_TEMPLATE.md.',
-    '// User agents MUST treat these as eligible (same as the core section).',
+    '// User agents SHOULD treat these as eligible (same as the core section).',
     '//',
     manualBody,
     '// ===END SHA-256 MANUAL===',

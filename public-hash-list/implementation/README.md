@@ -150,7 +150,7 @@ pointers.
 // Algorithm: SHA-256 (lowercase hex, 64 chars)
 //
 // ===BEGIN SHA-256===
-// Popularity-corroborated resources. User agents MUST treat these as eligible.
+// Popularity-corroborated resources. User agents SHOULD treat these as eligible.
 //
 // cdnjs (Cloudflare request rank), Chromium pervasive, Google Hosted Libraries, Microsoft Ajax CDN — e.g. https://code.jquery.com/jquery-3.4.1.min.js
 0925e8ad7bd971391a8b1e98be8e87a6971919eb5b60c196485941c3c1df089a
@@ -163,7 +163,7 @@ pointers.
 // ===BEGIN SHA-256 MANUAL===
 // Hand-curated additions reviewed and merged via pull request.
 // See manual-additions.json and .github/PULL_REQUEST_TEMPLATE.md.
-// User agents MUST treat these as eligible (same as the core section).
+// User agents SHOULD treat these as eligible (same as the core section).
 //
 6d567d7c2f46febcdeaf874614d63e3192ff3a844ee34f8bb63f4c5cf259f233
 // ===END SHA-256 MANUAL===
@@ -364,7 +364,7 @@ maintainer. Once merged, `manual.js` reads
 [`manual-additions.json`](manual-additions.json) and writes
 `data/manual-hashes.csv`; that CSV is woven into `public-hash-list.dat` by the
 main pipeline under the `===BEGIN SHA-256 MANUAL===` section. User agents
-**MUST** treat entries in this section as eligible, with the same semantics as
+**SHOULD** treat entries in this section as eligible, with the same semantics as
 the core section.
 
 Each entry in `manual-additions.json` follows this schema:
