@@ -10,7 +10,7 @@ COS is a progressive enhancement. Every refusal, whatever its cause, is a `NotFo
 
 ## 02. What kinds of activities could your specification become a part of that you are not designing for?
 
-- **Cross-site tracking.** Any cache shared across sites carries the risk of being used as a supercookie, a fingerprinting surface, or a history-sniffing oracle. The design aims to make tracking through COS impossible. It rules out some attacks by construction: because sharing is keyed to the top-level site, an embedded tracker cannot read back on one site what it wrote on another. For attacks that cannot be ruled out entirely, the [mitigations](README.md#mitigations) cap what a site can learn at a few bits per week, so collecting the roughly 32 bits an identifier needs takes weeks of return visits. The [privacy analysis](privacy.md) works through fourteen concrete attacks and shows how far each mitigation reaches into each one.
+- **Cross-site tracking.** Any cache shared across sites carries the risk of being used as a supercookie, a fingerprinting surface, or a history-sniffing oracle. The design aims to make tracking through COS impossible. It rules out some attacks by construction: because sharing is keyed to the top-level site, an embedded tracker cannot read back on one site what it wrote on another. For attacks that cannot be ruled out entirely, the [mitigations](README.md#mitigations) cap what a site can learn at a few bits per time window, so collecting the roughly 32 bits an identifier needs takes many return visits. The [privacy analysis](privacy.md) works through fourteen concrete attacks and shows how far each mitigation reaches into each one.
 - **Evading content blockers.** A COS hit skips the network, which is where ad blockers and enterprise filters act today. The [extension integration points explainer](extensions/extensions-explainer.md) proposes, and a Chromium prototype implements, a hook that checks every COS lookup against `declarativeNetRequest` before COS is consulted, with rules that match on the file's hash. This design is being developed together with the content-blocking community (see [these slides](https://docs.google.com/presentation/d/1R0GEUnuPAkuy_YVC_ZNvRZmXZtW7Lujgf3WkqxctMmA/edit?usp=sharing)).
 
 ## 03. Have you considered whether your use cases are sufficiently diverse?
@@ -111,7 +111,7 @@ A cache shared across sites lets a site ask whether the user holds a file anothe
 
 Users can see which files are stored and which origins accessed each one. That settings UI reveals browsing information to anyone with access to the browser profile, as browsing history does. Provenance records such as the URL a file came from are kept out of reach of web content and shown only in the user agent's own UI, its developer tools, and permission-gated extension APIs (see [Provenance metadata](https://wicg.github.io/cross-origin-storage/#provenance-metadata)).
 
-User agents do not notify users of individual lookups. The budget limits probing to a few lookups per site per week whether or not the user notices, so users do not need to change their browsing to protect themselves.
+User agents do not notify users of individual lookups. The budget limits each site to a few lookups per time window whether or not the user notices, so users do not need to change their browsing to protect themselves.
 
 Bystanders are not affected: COS stores public files and holds no information about people other than the device's user.
 
