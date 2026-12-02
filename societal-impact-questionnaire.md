@@ -45,7 +45,7 @@ The mitigations' parameters are left to user agents or to PHL governance, so the
 
 **Site developers** can switch COS off for a page and every frame it embeds with `Permissions-Policy: cross-origin-storage=()`. Cross-origin iframes cannot use COS unless the embedding page opts them in.
 
-Users can also install an extension that adds the `Permissions-Policy: cross-origin-storage=()` header to any site's responses, which turns COS off for that site and every frame it embeds. Opting out costs the user the saved downloads and nothing else.
+Users can also install an extension such as [Header Editor](https://github.com/FirefoxBar/HeaderEditor) that adds the `Permissions-Policy: cross-origin-storage=()` header to any site's responses, which turns COS off for that site and every frame it embeds. Opting out costs the user the saved downloads and nothing else.
 
 **Developers** choose what to share. Files are readable only by same-site origins by default, and global sharing (`origins: '*'`) is an explicit opt-in.
 
