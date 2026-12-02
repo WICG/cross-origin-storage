@@ -41,9 +41,11 @@ The mitigations' parameters are left to user agents or to PHL governance, so the
 
 ## 05. Can people choose not to use features of your specification?
 
-**Users** can inspect stored files and the origins that accessed them, delete individual files, and clear COS through the user agent's settings UI (see [Eviction](README.md#eviction)). Clearing a site's data removes that site's usage information from every file and resets its lookup budget and write limit. User agents may disable COS entirely or report every file as absent, and a page cannot tell that apart from an empty cache. Privacy and content-blocking extensions get APIs to list, remove, and block entries (see the [extension integration points explainer](extensions/extensions-explainer.md)). An extension can also add the `Permissions-Policy: cross-origin-storage=()` header to any site's responses, which gives users a per-site switch that turns COS off for that site and every frame it embeds. Opting out costs the user the saved downloads and nothing else.
+**Users** can inspect stored files and the origins that accessed them, delete individual files, and clear COS through the user agent's settings UI (see [Eviction](README.md#eviction)). Clearing a site's data removes that site's usage information from every file and resets its lookup budget and write limit. User agents may disable COS entirely or report every file as absent, and a page cannot tell that apart from an empty cache. Privacy and content-blocking extensions get APIs to list, remove, and block entries (see the [extension integration points explainer](extensions/extensions-explainer.md)).
 
 **Sites** can switch COS off for a page and every frame it embeds with `Permissions-Policy: cross-origin-storage=()`. Cross-origin iframes cannot use COS unless the embedding page opts them in.
+
+An extension can also add the `Permissions-Policy: cross-origin-storage=()` header to any site's responses, which gives users a per-site switch that turns COS off for that site and every frame it embeds. Opting out costs the user the saved downloads and nothing else.
 
 **Developers** choose what to share. Files are readable only by same-site origins by default, and global sharing (`origins: '*'`) is an explicit opt-in.
 
