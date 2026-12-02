@@ -1,8 +1,3 @@
-<!--
-  Copyright 2026 Google LLC
-  SPDX-License-Identifier: Apache-2.0
--->
-
 # [Self-Review Questionnaire: Societal Impact](https://www.w3.org/TR/societal-impact-questionnaire/)
 
 This self-review covers the Cross-Origin Storage (COS) [explainer](README.md), [specification](https://wicg.github.io/cross-origin-storage/), and the companion [Public Hash List (PHL)](public-hash-list/phl-explainer.md). The [security and privacy questionnaire](security-privacy-questionnaire.md) and the [privacy analysis](privacy.md) cover the privacy questions in depth, so the answers below link to them.

@@ -1,8 +1,3 @@
-<!--
-  Copyright 2026 Google LLC
-  SPDX-License-Identifier: Apache-2.0
--->
-
 # Privacy and Cross-Origin Storage
 
 [Cross-Origin Storage](README.md) (COS) is a content-addressable cache shared
