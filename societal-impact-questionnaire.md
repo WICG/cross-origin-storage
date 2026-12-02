@@ -37,7 +37,7 @@ Accidental misuse:
 
 The broader threat model differs from most storage APIs because the cache is shared across sites by design. The design accepts that and routes every lookup through one explicit API, so the user agent can count, delay, or decline each one (see [More tractable than classic fingerprinting](privacy.md#more-tractable-than-classic-fingerprinting)).
 
-The mitigations' parameters are left to user agents or to PHL governance, so they can change without a specification change: the size of the [cross-site lookup budget](README.md#cross-site-lookup-budget) (on the order of 8 to 16 lookups per week), the storage and write limits, the minimum number of sites the HTTP Archive source requires, and the model-hub download threshold. If an attack from the [privacy analysis](privacy.md) proves practical, they can be tightened. If hit rates stay low because they are too strict, they can be relaxed.
+The mitigations' parameters are left to user agents or to PHL governance, so they can change without a specification change: the size of the [cross-site lookup budget](README.md#cross-site-lookup-budget), the storage and write limits, the minimum number of sites the HTTP Archive source requires, and the model-hub download threshold. If an attack from the [privacy analysis](privacy.md) proves practical, they can be tightened. If hit rates stay low because they are too strict, they can be relaxed.
 
 ## 05. Can people choose not to use features of your specification?
 
