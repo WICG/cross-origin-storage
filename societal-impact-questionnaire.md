@@ -59,7 +59,7 @@ COS creates no lock-in. Files are identified by an open hash algorithm named in 
 - **Users in Private Browsing or Incognito mode** do not see files stored in regular sessions.
 - **Users with little free storage** may see files evicted sooner. COS stores one copy of a file however many sites use it, which reduces storage use for everyone who uses the same file on more than one site.
 - **Developers on hosts that cannot set response headers**, such as GitHub Pages, cannot send the `Cross-Origin-Storage-Allow-Origin` header directly, which the `origins` list form requires. A service worker can add it ([cos-serviceworker](https://github.com/tomayac/cos-serviceworker) does this). Same-site and global sharing need no header.
-- **Authors of new or niche resources** cannot share them with every origin until the resource is widespread enough to join the PHL. This exclusion is deliberate: a rare file in the global scope would reveal which sites its holder visited. Same-site and list sharing remain available to them without the PHL.
+- **Authors of new or niche resources** cannot share them with every origin until the resource is widespread enough to join the PHL. This exclusion is deliberate: a rare file in the global scope would reveal which sites its holder visited. Authors can still store a resource with `origins: '*'`: the storing origin can read it right away, and other origins can read it once its hash joins the PHL. Same-site and list sharing remain available to them without the PHL.
 
 COS adds no user-facing UI to web pages, so it introduces no new accessibility barriers there. The settings UI that user agents provide for inspecting and deleting files should meet the same accessibility standards as the rest of their settings.
 
