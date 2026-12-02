@@ -2,7 +2,9 @@
 
 ## 01. What kinds of activities do you anticipate your specification becoming a critical part of?
 
-The [use cases](README.md#use-cases) are on-device AI inference with large models, web apps built on large Wasm modules (such as Flutter's CanvasKit), popular JavaScript libraries and frameworks, web games built on engines like Godot or Unity, and large web fonts. On-device AI is the most consequential: a multi-gigabyte model that every site must download separately is impractical on slow or metered connections, so COS can decide whether a local model is usable at all.
+We expect COS to become an ordinary part of how browsers cache resources, one that most people never notice. Pages load faster and download less because a file another site already fetched is reused. Developers will mostly adopt it through the libraries, frameworks, and build tools they already use.
+
+On-device AI is where COS becomes a true enabler. A multi-gigabyte model that every site must download separately is impractical on slow or metered connections, so COS can decide whether a local model is usable at all.
 
 COS is a progressive enhancement. Every refusal, whatever its cause, is a `NotFoundError` identical to a miss, and the fallback is always a network fetch. If COS becomes unavailable (a user agent that does not implement it, a Permissions Policy that disables it, eviction, or Incognito mode), every feature built on it keeps working. The user pays with the download, the time, and the duplicate storage that COS would have saved. For gigabyte-scale models, that cost can still be large enough to put a feature out of reach on a constrained connection.
 
