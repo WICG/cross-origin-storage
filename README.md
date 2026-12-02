@@ -866,6 +866,8 @@ WebGPU needs to accept shader code that carries its COS origin ([gpuweb/gpuweb#1
 
 Minimizing redundant downloads and storage is inherently beneficial for sustainability. The [Ethical Web Principles](https://w3ctag.github.io/ethical-web-principles/) state that the Web [_"is an environmentally sustainable platform"_](https://w3ctag.github.io/ethical-web-principles/#sustainable) and suggest _"lowering carbon emissions by minimizing data storage and processing requirements"_, which is what COS does for large files the user may already have on their device.
 
+The [societal impact questionnaire](societal-impact-questionnaire.md) covers this and the other societal effects of COS.
+
 ## Considered alternatives
 
 ### Adding a description for each file apart from the hash
