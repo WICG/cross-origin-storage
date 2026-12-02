@@ -526,6 +526,7 @@
         <div class="table-wrap">
           <table class="matrix" id="matrix"></table>
         </div>
+        <p class="hint" id="matrix-reading" hidden></p>
       </section>
 
       <section class="card">
@@ -1069,6 +1070,7 @@
         const order = [...selected].sort(
           (a, b) => data.sources[b].size - data.sources[a].size,
         );
+        renderMatrixReading(regions, order);
         if (!order.length) return table.replaceChildren();
         const head = el('tr');
         head.append(el('th'));
@@ -1091,7 +1093,7 @@
               continue;
             }
             const step = seqStep(share);
-            const td = el('td', { text: share < 0.01 ? '<1%' : wholePct.format(share), title });
+            const td = el('td', { text: cellShare(share), title });
             td.style.background = `var(--seq-${step})`;
             td.style.color = step >= 400 ? '#fff' : '#0b0b0b';
             tr.append(td);
@@ -1101,6 +1103,33 @@
         const thead = el('thead');
         thead.append(head);
         table.replaceChildren(thead, body);
+      }
+
+      function cellShare(share) {
+        return share < 0.01 ? '<1%' : wholePct.format(share);
+      }
+
+      // A worked example of how to read the matrix, from the pair of selected
+      // sources that share the most digests: the same count reads as two
+      // different shares, one per row.
+      function renderMatrixReading(regions, order) {
+        const reading = $('matrix-reading');
+        let best;
+        for (const [n, i] of order.entries()) {
+          for (const j of order.slice(n + 1)) {
+            const both = intersectionSize(regions, [i, j]);
+            if (both && (!best || both > best.both)) best = { i, j, both };
+          }
+        }
+        reading.hidden = !best;
+        if (!best) return;
+        const { i, j, both } = best;
+        const [a, b] = [data.sources[i], data.sources[j]];
+        reading.textContent =
+          `For example, ${a.label} and ${b.label} share ${fmt.format(both)} digests. ` +
+          `That is ${cellShare(both / a.size)} of the ${fmt.format(a.size)} ${a.label} digests ` +
+          `(row ${a.label}, column ${b.label}) and ${cellShare(both / b.size)} of the ` +
+          `${fmt.format(b.size)} ${b.label} digests (row ${b.label}, column ${a.label}).`;
       }
 
       function compact(n) {
