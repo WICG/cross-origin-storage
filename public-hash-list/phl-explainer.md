@@ -38,7 +38,7 @@ Define a vendor-neutral, openly licensed, continuously updated list of content h
 
 Some browsers already maintain their own implementation-defined lists of resources that receive special cache-sharing treatment. For example, Chromium ships an internal [pervasive-resources list](https://docs.google.com/document/d/1xaoF9iSOojrlPrHZaKIJMK4iRZKA3AD6pQvbSy4ueUQ/edit?tab=t.0#heading=h.gr2pf675zemq) that exempts certain widely-used assets from its HTTP cache-partitioning policy. This creates a performance observation that is not intentionally exposed as a Web API: there is no mechanism for a resource to opt in, and there is no API for script to query which resources receive the special treatment. The list is internal to the browser, opaque to the Web, and differs across vendors.
 
-COS changes this fundamentally. It makes the sharing relationship explicit: resources can be registered by hash, and `getFileHandle()` provides a standard API for script to query the cache. The performance benefit of cross-origin cache sharing is therefore no longer a side-effect of an invisible, vendor-specific heuristic; it is a first-class, queryable capability. But this also means that the *set of resources eligible for sharing* becomes observable to the Web, and its composition directly determines whether the capability is interoperable. If each browser keeps its own private list, developers cannot rely on cross-origin cache hits being consistent across browsers, and the performance win is fragmented along vendor lines. The PHL is the mechanism that makes the allowlist cross-browser and openly auditable: a single, vendor-neutral data file that every conforming user agent consults, so the eligibility decision is the same everywhere.
+COS changes this fundamentally. It makes the sharing relationship explicit: resources can be registered by hash, and `getFileHandle()` provides a standard API for script to query the cache. The performance benefit of cross-origin cache sharing is therefore no longer a side-effect of an invisible, vendor-specific heuristic; it is a first-class, queryable capability. But this also means that the *set of resources eligible for sharing* becomes observable to the Web, and its composition directly determines whether the capability is interoperable. If each browser keeps its own private list, developers cannot rely on cross-origin cache hits being consistent across browsers, and the performance win is fragmented along vendor lines. The PHL is the mechanism that makes the allowlist cross-browser and openly auditable: a single, vendor-neutral data file that gives every user agent the same baseline.
 
 ## COS and content-addressable sharing
 
@@ -59,7 +59,7 @@ The governance and distribution precedent is the [**Public Suffix List**](https:
 
 Any successful solution must:
 
-* **Be vendor-neutral and freely usable by all browser vendors.** A single shared list, so the privacy guarantee is identical across browsers.  
+* **Be vendor-neutral and freely usable by all browser vendors.** A single shared list, so every browser starts from the same baseline.  
 * **Key entries by content hash**, matching COS's content-addressing, so all mirrors of one file collapse to one entry.  
 * **Be algorithm-agile.** SHA-256 today, but the format must carry the algorithm and survive a future migration without a redesign, mirroring the COS `hash.algorithm` field.  
 * **Admit only genuinely ubiquitous, non-identifying public resources**, backed by reproducible evidence of ubiquity; anything user-specific, versionless, tracking-oriented, or rare must be excluded.  
@@ -75,6 +75,8 @@ Any successful solution must:
 
 We propose the **Public Hash List (PHL)**: a single, openly licensed, cross-vendor data file listing the content hashes of ubiquitous and well-known Web resources. A hash present in the PHL is *unconditionally eligible* for COS availability disclosure; every other hash stays gated by default. The PHL's sole job is to enumerate exactly those resources whose ubiquity makes disclosing their cache presence safe.
 
+The PHL is a suggested baseline for interoperability. User agents may use only a subset of the PHL, or extend global sharing beyond it to hashes that meet the same ubiquity bar, measured for the regions or languages they target.
+
 ## Data format
 
 The **user agent** needs exactly one thing at runtime: *given a hash, is it on the list?* That is a set-membership test, and the only data it requires is the algorithm and the digest. Everything else, like which CDN vouched for the file, how many mirrors it has, or when it first appeared, is **curation and audit metadata** for maintainers and reviewers. The PSL solved precisely this split: its machine-readable payload is bare suffix lines, and all provenance ("confirmed by…", source URLs, dates) lives in `//` comments that parsers skip. The PHL should do the same: a **flat text list with structured comments**.
@@ -88,7 +90,7 @@ Concretely:
 // License: Apache-2.0  https://www.apache.org/licenses/LICENSE-2.0
 //
 // ===BEGIN SHA-256===
-// Ubiquitous, corroborated resources. User agents MUST treat these as eligible.
+// Ubiquitous, corroborated resources. User agents SHOULD treat these as eligible.
 // jQuery 3.7.1 — corroborated by Google Hosted Libraries, cdnjs, Microsoft Ajax, code.jquery.com
 // e.g. https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js
 fc9a93dd241f6b04...
@@ -202,7 +204,7 @@ The PHL lives in a public repository under the WHATWG GitHub organization. The r
 
 **Contributors** are any individuals or organizations that open Pull Requests. Contribution is open to everyone; no affiliation is required. A contributor who proposes a new source, a manual addition, or a policy change must provide evidence sufficient for the inclusion criteria to be evaluated by someone who has never seen the proposal before. Editors are not expected to take claims on trust.
 
-**Consumers** (browser vendors and other user agents) are not required, yet highly encouraged, to adopt the PHL, but the cross-vendor privacy guarantee only holds when adoption is uniform. The WHATWG process provides the venue for consumer vendors to raise compatibility or security concerns about a proposed change before it lands, which is preferable for all parties.
+**Consumers** (browser vendors and other user agents) are not required, yet highly encouraged, to adopt the PHL, but the shared baseline only holds when adoption is uniform. The WHATWG process provides the venue for consumer vendors to raise compatibility or security concerns about a proposed change before it lands, which is preferable for all parties.
 
 ### **Inclusion criteria and exclusion filters**
 
@@ -271,7 +273,7 @@ The canonical data file is signed using an infrastructure key held by the WHATWG
 
 ### **Relationship to the COS specification**
 
-The PHL is a **normatively referenced companion artifact**, separate from the normative text of the COS specification itself. The COS spec defines the *interface contract* ("user agents MUST treat hashes on the PHL as unconditionally eligible"), and the PHL is the live data artifact that satisfies that contract. This mirrors the relationship between the HTML spec and the MIME type registry, or between the Fetch spec and the WHATWG URL parser: the spec defines the semantics, the companion artifact is the authoritative instance. Concretely, the COS spec will point to the canonical PHL URL and specify the retrieval and verification protocol; the PHL governance document (this document) specifies what goes into the file and why.
+The PHL is a **normatively referenced companion artifact**, separate from the normative text of the COS specification itself. The COS spec defines the *interface contract* (whether a hash is on the user agent's copy of the PHL), and the PHL is the live data artifact that satisfies that contract. This mirrors the relationship between the HTML spec and the MIME type registry, or between the Fetch spec and the WHATWG URL parser: the spec defines the semantics, the companion artifact is the authoritative instance. Concretely, the COS spec will point to the canonical PHL URL and specify the retrieval and verification protocol; the PHL governance document (this document) specifies what goes into the file and why.
 
 # Alternatives considered
 
