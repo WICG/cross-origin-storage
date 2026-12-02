@@ -1,7 +1,8 @@
 // Copyright 2026 Google LLC
 // SPDX-License-Identifier: Apache-2.0
 
-// Overlap summary for the landing page (index.html).
+// Overlap summary for the landing page (index.html), and the static image of
+// its diagram (see `overlap-svg.js`).
 //
 // Scans every `data/*.csv` with a `sha256` column, so a new source shows up on
 // the page as soon as its CSV lands in `data/`, with no change here. Each
@@ -18,6 +19,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { sourceLabel } from './shared.js';
+import { writeOverlapSvg } from './overlap-svg.js';
 
 const DATA_DIR = 'data';
 export const OUTPUT_JSON = 'overlap.json';
@@ -40,7 +42,9 @@ const README_SECTIONS = {
 
 // The digest never needs CSV unquoting, but the URL can (see `csvField()`).
 function parseUrl(field) {
-  return field.startsWith('"') ? field.slice(1, -1).replaceAll('""', '"') : field;
+  return field.startsWith('"')
+    ? field.slice(1, -1).replaceAll('""', '"')
+    : field;
 }
 
 function readSource(file) {
@@ -111,8 +115,10 @@ export function writeOverlap() {
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(summary) + '\n', 'utf8');
   console.log(
     `Overlap of ${sources.length} sources (${byHash.size} distinct digests, ` +
-      `${regions.size} regions) written to '${OUTPUT_JSON}'.`
+      `${regions.size} regions) written to '${OUTPUT_JSON}'.`,
   );
+  // The same summary, drawn as a static image for the PHL explainer.
+  writeOverlapSvg(summary);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) writeOverlap();

@@ -140,7 +140,11 @@ page](https://wicg.github.io/cross-origin-storage/public-hash-list/implementatio
 [`overlap.js`](overlap.js) finds sources by scanning every `data/*.csv` with a
 `sha256` column, so a new source appears on the page without changes to either
 file. The summary lives outside `data/` because GitHub Pages serves LFS files as
-pointers.
+pointers. The same step draws [`overlap.svg`](overlap.svg), a static image of the
+page's diagram for places that cannot run it, such as the PHL explainer. Both
+draw from [`venn-layout.js`](venn-layout.js) and the same vendored copy of
+[venn.js](https://github.com/upsetjs/venn.js) 1.4.2 (MIT) in
+[`vendor/venn.js/`](vendor/venn.js/), so they show the same circles.
 
 ```
 // Public Hash List (PHL)

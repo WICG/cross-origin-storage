@@ -543,8 +543,17 @@
       <p id="footer"></p>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/@upsetjs/venn.js@1.4.2/build/venn.min.js"></script>
+    <script src="vendor/venn.js/venn.min.js"></script>
     <script type="module">
+      import {
+        WIDTH,
+        HEIGHT,
+        sourceHue,
+        projectRegions as projectSummary,
+        intersectionSize,
+        computeLayout as layoutFor,
+      } from './venn-layout.js';
+
       const fmt = new Intl.NumberFormat('en-US');
       const pct = new Intl.NumberFormat('en-US', {
         style: 'percent',
@@ -552,10 +561,6 @@
       });
       const wholePct = new Intl.NumberFormat('en-US', { style: 'percent' });
       const SVG_NS = 'http://www.w3.org/2000/svg';
-      // The layout runs in a fixed coordinate space; the view maps it onto the
-      // element, whatever its size.
-      const WIDTH = 1000;
-      const HEIGHT = 700;
       // Hide a circle's label until the circle is at least this many pixels
       // across, so the small sources do not pile their labels on top of each
       // other at the overview zoom.
@@ -590,13 +595,9 @@
         return node;
       }
 
-      // One color per source, however many there are: the hues are spread
-      // evenly around the OKLCH wheel, and every other source takes the
-      // lighter shade, so sources with neighboring hues still differ in
-      // lightness. Colors follow the source's position in `overlap.json`, so
-      // a source keeps its color when others are deselected.
+      // One color per source, however many there are (see `sourceHue()`).
       function sourceColor(index) {
-        const hue = 25 + (index * 360) / data.sources.length;
+        const hue = sourceHue(index, data.sources.length);
         return `oklch(var(--shade-${index % 2}) 0.15 ${hue.toFixed(1)})`;
       }
 
@@ -616,97 +617,10 @@
         return svgEl;
       }
 
-      // --- Region arithmetic ------------------------------------------------
+      // --- Region arithmetic and layout (see `venn-layout.js`) --------------
 
-      // Project the stored regions onto the selected sources: a digest that
-      // only unselected sources vouch for drops out, and the rest merge by the
-      // selected part of their source set.
-      function projectRegions() {
-        const merged = new Map();
-        for (const { sets, size, example } of data.regions) {
-          const projected = sets.filter((i) => selected.has(i));
-          if (!projected.length) continue;
-          const id = projected.join(',');
-          const region = merged.get(id);
-          if (!region) merged.set(id, { sets: projected, size, example });
-          else {
-            region.size += size;
-            if (example.length < region.example.length) {
-              region.example = example;
-            }
-          }
-        }
-        return [...merged.values()].sort((a, b) => b.size - a.size);
-      }
-
-      // The number of digests that all of `sets` vouch for, other sources
-      // notwithstanding.
-      function intersectionSize(regions, sets) {
-        let size = 0;
-        for (const region of regions) {
-          if (sets.every((i) => region.sets.includes(i))) size += region.size;
-        }
-        return size;
-      }
-
-      function subsets(sets, maxSize) {
-        const out = [];
-        const walk = (start, current) => {
-          if (current.length) out.push(current);
-          if (current.length === maxSize) return;
-          for (let i = start; i < sets.length; i++) {
-            walk(i + 1, [...current, sets[i]]);
-          }
-        };
-        walk(0, []);
-        return out;
-      }
-
-      // --- Layout -----------------------------------------------------------
-
-      function computeLayout(regions) {
-        // venn.js fits circles to the pairwise overlaps and scores the fit on
-        // every area it is given, so triples help; higher orders add little
-        // and grow combinatorially.
-        const areas = new Map();
-        for (const i of selected) {
-          areas.set(String(i), { sets: [String(i)], size: data.sources[i].size });
-        }
-        for (const region of regions) {
-          for (const sets of subsets(region.sets, 3)) {
-            if (sets.length < 2) continue;
-            const id = sets.join(',');
-            if (!areas.has(id)) {
-              areas.set(id, {
-                sets: sets.map(String),
-                size: intersectionSize(regions, sets),
-              });
-            }
-          }
-        }
-        const list = [...areas.values()];
-        if (list.length === 1) {
-          const [only] = list;
-          return {
-            [only.sets[0]]: {
-              x: WIDTH / 2,
-              y: HEIGHT / 2,
-              radius: HEIGHT / 2 - 20,
-            },
-          };
-        }
-        let solution = venn.venn(list);
-        solution = venn.normalizeSolution(solution, Math.PI / 2);
-        const scaled = venn.scaleSolution(solution, WIDTH, HEIGHT, 20);
-        const centres = venn.computeTextCentres(
-          scaled,
-          list.filter((a) => a.sets.length === 1),
-        );
-        for (const [key, circle] of Object.entries(scaled)) {
-          circle.text = centres[key];
-        }
-        return scaled;
-      }
+      const projectRegions = () => projectSummary(data, selected);
+      const computeLayout = (regions) => layoutFor(venn, data, selected, regions);
 
       function renderVenn(regions) {
         world.replaceChildren();
