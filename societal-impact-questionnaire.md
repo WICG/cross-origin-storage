@@ -124,7 +124,6 @@ Some effects run the other way:
 
 - Cheaper reuse of large models may encourage sites to ship larger models than they would otherwise, which could offset part of the savings.
 - GREASE'ing deliberately causes some re-downloads. User agents must not apply it to very large files.
-- The PHL pipeline runs weekly. A committed [download cache](public-hash-list/implementation/README.md#download-cache) keeps it from re-fetching unchanged files, which saves about 43,000 requests and 3 GiB per run.
 
 The savings can be measured in aggregate, without collecting data about individual people. A resource served from COS through one of the host integrations appears in [Resource Timing](README.md#resource-timing) with `deliveryType` set to `"cross-origin-storage"`, a `transferSize` of `0`, and `encodedBodySize` set to the stored size ([w3c/resource-timing#439](https://github.com/w3c/resource-timing/issues/439)). Sites and real-user monitoring providers can count hits and bytes saved with the tools they already use.
 
