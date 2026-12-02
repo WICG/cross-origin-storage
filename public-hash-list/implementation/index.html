@@ -364,41 +364,6 @@
         color: var(--text-secondary);
         font-weight: 600;
       }
-      td.num,
-      th.num {
-        text-align: right;
-        white-space: nowrap;
-      }
-      .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-      .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        padding: 0 8px;
-        white-space: nowrap;
-      }
-      .bar {
-        width: 120px;
-      }
-      .bar span {
-        display: block;
-        height: 8px;
-        margin-top: 6px;
-        min-width: 2px;
-        border-radius: 0 4px 4px 0;
-        background: var(--accent);
-      }
-      td.example {
-        color: var(--text-muted);
-        overflow-wrap: anywhere;
-        min-width: 240px;
-      }
       tbody tr:hover {
         background: var(--surface-0);
       }
@@ -527,18 +492,6 @@
           <table class="matrix" id="matrix"></table>
         </div>
         <p class="hint" id="matrix-reading" hidden></p>
-      </section>
-
-      <section class="card">
-        <h2>Intersections</h2>
-        <p>
-          Every combination of the selected sources that shares at least one
-          digest, counting each digest once, under the exact set of selected
-          sources that vouch for it.
-        </p>
-        <div class="table-wrap">
-          <table id="regions"></table>
-        </div>
       </section>
 
       <p id="footer"></p>
@@ -1136,51 +1089,6 @@
         return new Intl.NumberFormat('en-US', { notation: 'compact' }).format(n);
       }
 
-      function renderRegions(regions) {
-        const table = $('regions');
-        const total = regions.reduce((sum, r) => sum + r.size, 0);
-        const head = el('tr');
-        head.append(
-          el('th', { text: 'Sources' }),
-          el('th', { class: 'num', text: 'Digests' }),
-          el('th', { class: 'num', text: 'Share' }),
-          el('th', { text: '' }),
-          el('th', { text: 'Example' }),
-        );
-        const body = el('tbody');
-        for (const region of regions) {
-          const tr = el('tr');
-          const chips = el('div', { class: 'chips' });
-          for (const i of region.sets) {
-            const chip = el('span', { class: 'chip' });
-            chip.append(swatch(i), data.sources[i].label);
-            chips.append(chip);
-          }
-          const sources = el('td');
-          sources.append(chips);
-          const bar = el('td', { class: 'bar' });
-          const fill = el('span');
-          fill.style.width = `${(region.size / regions[0].size) * 100}%`;
-          bar.append(fill);
-          tr.append(
-            sources,
-            el('td', { class: 'num', text: fmt.format(region.size) }),
-            el('td', {
-              class: 'num',
-              text: region.size / total < 0.001 ? '<0.1%' : pct.format(region.size / total),
-            }),
-            bar,
-            el('td', { class: 'example', text: region.example }),
-          );
-          tr.addEventListener('pointerenter', () => setActive(region.sets));
-          tr.addEventListener('pointerleave', () => setActive([]));
-          body.append(tr);
-        }
-        const thead = el('thead');
-        thead.append(head);
-        table.replaceChildren(thead, body);
-      }
-
       function renderStats(regions) {
         const total = regions.reduce((sum, r) => sum + r.size, 0);
         const shared = regions
@@ -1211,7 +1119,6 @@
         renderStats(currentRegions);
         renderVenn(currentRegions);
         renderMatrix(currentRegions);
-        renderRegions(currentRegions);
         setView(fitView());
       }
 

@@ -109,9 +109,8 @@ additional web-font providers are obvious future additions, and adding one is a
 governance action that needs no format change.
 
 The [source overlap page](https://wicg.github.io/cross-origin-storage/public-hash-list/implementation/)
-shows how the sources overlap: a zoomable Venn diagram, the share of each
-source's hashes that every other source also lists, and every combination of
-sources that vouches for the same hash.
+shows how the sources overlap: a zoomable Venn diagram and the share of each
+source's hashes that every other source also lists.
 
 ## Output format
 
