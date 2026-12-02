@@ -134,5 +134,3 @@ COS is intended to be long-lived. It is designed to outlast changes in its param
 - **Hash algorithms.** Every request names its algorithm (SHA-256 today), and the PHL declares algorithms per section, so a migration can add a new algorithm alongside the old one.
 - **PHL contents and governance.** The specification depends only on whether a hash is on the list, so sources, thresholds, and governance can evolve without changes to the specification.
 - **Deprecation.** COS is a progressive enhancement, so removing it would turn every hit into a network fetch. Pages would keep working at the cost of extra downloads.
-
-COS entries contain the bytes of public files, with no MIME type, URL, or other metadata, and no data about the user. The data COS records about a person's activity is which origins stored or accessed each file, the lookup budget, and the write limit. Clearing a site's data removes that site's usage records from every file and resets its budget and limit. Users can delete any file through the settings UI, and any private provenance record a user agent keeps is discarded with the file or with the origin it is attributed to.
