@@ -5,6 +5,10 @@
 -- The ≥100-sites threshold is the k-anonymity privacy gate: a resource that
 -- widespread cannot serve as a cross-site identifier.
 --
+-- Bodies smaller than 1 KiB uncompressed are excluded. Tracking pixels and
+-- empty stubs pass the site threshold because their bytes are trivial. A
+-- shared cache saves nothing on them.
+--
 -- A site is the registrable domain (eTLD+1) of the embedding page, computed
 -- with the full Public Suffix List (ICANN and private sections). So
 -- city1.example.com and city2.example.com count as the single site
@@ -50,6 +54,8 @@ request_pages AS (
     AND SAFE.STRING(payload._body_hash) IS NOT NULL
     AND type IN ('script', 'css', 'font', 'wasm')
     AND SAFE.STRING(summary.method) = 'GET'
+    -- Tiny bodies (tracking pixels, empty stubs) gain nothing from a shared cache.
+    AND SAFE.INT64(payload._objectSizeUncompressed) >= 1024
     AND NET.HOST(page) IS NOT NULL
   GROUP BY
     body_hash,
