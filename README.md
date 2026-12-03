@@ -846,7 +846,7 @@ When the user clears site data, all usage information associated with the origin
 A derived artifact is data the browser computes from a file and keeps for reuse, such as a compiled WebAssembly module, a GPU pipeline, or a compiled WebNN graph. Browsers cache these per top-level site, so a file shared through COS is still compiled again on every site. Sharing derived artifacts across sites saves that compile time, which can reach seconds for large shaders and models.
 
 - The browser keys an artifact on its **sources** (the COS entries the page read), its **page-chosen inputs** (such as compile options, override constants, or a WebNN graph's structure), and private browser and device properties. Pages can't read the key or the artifact.
-- An artifact made only from sources is reused across sites freely. Each cross-site reuse of one with page-chosen inputs is charged to the [cross-site lookup budget](#cross-site-lookup-budget), see [Derived artifact timing](#derived-artifact-timing).
+- An artifact made only from sources is reused across sites freely. The first cross-site reuse of one with page-chosen inputs is charged to the [cross-site lookup budget](#cross-site-lookup-budget), see [Derived artifact timing](#derived-artifact-timing). The browser then records the reusing site as a producer, so its later reuses of that artifact are free.
 - The artifact can't depend on how the producing page ran, and must come from a component that site content can't alter, such as the GPU process.
 
 WebAssembly needs no new API: a module compiled from a COS `File` has that entry as its source.
@@ -1094,7 +1094,7 @@ Registering a placeholder instead, and answering concurrent reads of it with a d
 
 #### Derived artifact timing
 
-Reusing a [derived artifact](#derived-artifacts) is observable, because it's faster than computing one. An artifact made only from sources discloses nothing beyond the reads that supplied them. Page-chosen inputs could carry an identifier: cooperating scripts compile one artifact per set bit on site A, each with an unusual `epsilon`, and site B reads the bits from which compiles are fast. Charging each such reuse to the cross-site lookup budget limits this to what lookups already disclose.
+Reusing a [derived artifact](#derived-artifacts) is observable, because it's faster than computing one. An artifact made only from sources discloses nothing beyond the reads that supplied them. Page-chosen inputs could carry an identifier: cooperating scripts compile one artifact per set bit on site A, each with an unusual `epsilon`, and site B reads the bits from which compiles are fast. Charging such reuse to the cross-site lookup budget limits this to what lookups already disclose. A site is charged once per artifact, since later reuse of the same artifact repeats a bit the site has already paid for.
 
 #### API response reference
 

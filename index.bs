@@ -1295,8 +1295,13 @@ context supplied from reads of the [=COS registry=], return a boolean:
    [=cross-site lookup budget=]. Bytes from any other source would let a page learn whether an
    entry exists, without either check, from how long the computation takes.
 1. If |artifact|'s [=derived artifact/page-chosen inputs=] [=list/is empty=], return true.
-1. If the result of running [=charge a cross-site lookup=] given |partition| is true, return
-   true.
+1. If the result of running [=charge a cross-site lookup=] given |partition| is true:
+   1. [=set/Append=] |partition| to |artifact|'s [=derived artifact/producers=].
+
+      Note: The site has paid for what this reuse discloses, and would have been recorded had it
+      computed the artifact itself. Recording it makes later reuse under that site free through
+      the first step, so the site pays once per artifact.
+   1. Return true.
 1. Return false.
 
 </div>
@@ -1817,8 +1822,9 @@ without [=derived artifact/page-chosen inputs=] discloses nothing beyond the rea
 [=derived artifact/sources=]. [=derived artifact/page-chosen inputs|Page-chosen inputs=] can carry
 an identifier: cooperating scripts compute one artifact per set bit on one site, each with an
 unusual operator option, and read the bits on another site from which computations are fast.
-Charging each such reuse to the [=cross-site lookup budget=] limits this to what lookups already
-disclose.
+Charging such reuse to the [=cross-site lookup budget=] limits this to what lookups already
+disclose. A site is charged once per artifact: later reuse of the same artifact under that site
+repeats a bit the site has already paid for.
 
 ## Fingerprinting ## {#fingerprinting}
 
