@@ -6,7 +6,7 @@
   <link href="https://www.w3.org/StyleSheets/TR/2021/cg-draft" rel="stylesheet">
   <meta content="Bikeshed version a035d7dc6, updated Fri Nov 20 03:13:55 2026 +0000" name="generator">
   <link href="https://wicg.github.io/cross-origin-storage/" rel="canonical">
-  <meta content="ea170d722e8fb9c4708c90240a2062a2c144558f" name="revision">
+  <meta content="a1bf2ec5e626caf2e7dfba9a8bace91f954070b5" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://www.w3.org/StyleSheets/TR/2021/dark.css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css">
 <style>
@@ -723,7 +723,7 @@ var[data-var-color="6"] { --var-vg: #FFBCF2; }
   <div class="head">
    <h1 class="no-ref p-name" id="title">Cross-Origin Storage</h1>
    <p id="w3c-state"><a href="https://www.w3.org/standards/types/#CG-DRAFT">Draft Community Group Report</a>,
-    <time class="dt-updated" datetime="2026-12-02">2 December 2026</time></p>
+    <time class="dt-updated" datetime="2026-12-03">3 December 2026</time></p>
    <div data-fill-with="spec-metadata">
     <dl>
      <dt>This version:
@@ -2171,15 +2171,23 @@ context supplied from reads of the <a data-link-type="dfn" href="#cos-registry" 
      <li data-md>
       <p>If <var>artifact</var>’s <a data-link-type="dfn" href="#derived-artifact-page-chosen-inputs" id="ref-for-derived-artifact-page-chosen-inputs①">page-chosen inputs</a> <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-is-empty" id="ref-for-list-is-empty">is empty</a>, return true.</p>
      <li data-md>
-      <p>If the result of running <a data-link-type="dfn" href="#charge-a-cross-site-lookup" id="ref-for-charge-a-cross-site-lookup①">charge a cross-site lookup</a> given <var>partition</var> is true, return
- true.</p>
+      <p>If the result of running <a data-link-type="dfn" href="#charge-a-cross-site-lookup" id="ref-for-charge-a-cross-site-lookup①">charge a cross-site lookup</a> given <var>partition</var> is true:</p>
+      <ol>
+       <li data-md>
+        <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#set-append" id="ref-for-set-append④">Append</a> <var>partition</var> to <var>artifact</var>’s <a data-link-type="dfn" href="#derived-artifact-producers" id="ref-for-derived-artifact-producers④">producers</a>.</p>
+        <p class="note" role="note"><span class="marker">Note:</span> The site has paid for what this reuse discloses, and would have been recorded had it
+  computed the artifact itself. Recording it makes later reuse under that site free through
+  the first step, so the site pays once per artifact.</p>
+       <li data-md>
+        <p>Return true.</p>
+      </ol>
      <li data-md>
       <p>Return false.</p>
     </ol>
    </div>
    <p>When <a data-link-type="dfn" href="#determine-derived-artifact-reuse" id="ref-for-determine-derived-artifact-reuse">determine derived artifact reuse</a> returns false, the user agent must compute the artifact
 anew, as if none existed, and then add the requesting <a data-link-type="dfn" href="#cos-partition" id="ref-for-cos-partition①①">COS partition</a> to its
-<a data-link-type="dfn" href="#derived-artifact-producers" id="ref-for-derived-artifact-producers④">producers</a>, so a
+<a data-link-type="dfn" href="#derived-artifact-producers" id="ref-for-derived-artifact-producers⑤">producers</a>, so a
 refused reuse is indistinguishable from a miss. See <a href="#derived-artifact-timing">§ 8.7 Derived artifact timing</a>.</p>
    <div class="note" role="note">
     
@@ -2457,7 +2465,7 @@ To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="parse-a-cos-sc
   the <a data-link-type="dfn" href="#dfn-public-hash-list" id="ref-for-dfn-public-hash-list⑦">Public Hash List</a> and never consults this header. A malformed or "<code>*</code>"-bearing header
   authorizes nothing, exactly as an absent one does; the failure is closed.</p>
        <li data-md>
-        <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#set-append" id="ref-for-set-append④">Append</a> <var>url</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin" id="ref-for-concept-origin③②">origin</a> to <var>ceiling</var>.</p>
+        <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#set-append" id="ref-for-set-append⑤">Append</a> <var>url</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin" id="ref-for-concept-origin③②">origin</a> to <var>ceiling</var>.</p>
       </ol>
      <li data-md>
       <p>Return <var>ceiling</var>.</p>
@@ -2709,8 +2717,9 @@ without <a data-link-type="dfn" href="#derived-artifact-page-chosen-inputs" id="
 <a data-link-type="dfn" href="#derived-artifact-sources" id="ref-for-derived-artifact-sources③">sources</a>. <a data-link-type="dfn" href="#derived-artifact-page-chosen-inputs" id="ref-for-derived-artifact-page-chosen-inputs③">Page-chosen inputs</a> can carry
 an identifier: cooperating scripts compute one artifact per set bit on one site, each with an
 unusual operator option, and read the bits on another site from which computations are fast.
-Charging each such reuse to the <a data-link-type="dfn" href="#cross-site-lookup-budget" id="ref-for-cross-site-lookup-budget①⑤">cross-site lookup budget</a> limits this to what lookups already
-disclose.</p>
+Charging such reuse to the <a data-link-type="dfn" href="#cross-site-lookup-budget" id="ref-for-cross-site-lookup-budget①⑤">cross-site lookup budget</a> limits this to what lookups already
+disclose. A site is charged once per artifact: later reuse of the same artifact under that site
+repeats a bit the site has already paid for.</p>
    <h3 class="heading settled" data-level="8.8" id="fingerprinting"><span class="secno">8.8. </span><span class="content">Fingerprinting</span><a class="self-link" href="#fingerprinting"></a></h3>
    <p>The information an attacker can extract from probing Cross-Origin Storage is bounded by how popular
 the probed resource is. Learning that a user has a very popular resource, such as a common AI model
@@ -3584,7 +3593,7 @@ let dfnPanelData = {
 "a0fdc68e": {"dfnID":"a0fdc68e","dfnText":"encoded size","external":true,"refSections":[{"refs":[{"id":"ref-for-fetch-timing-info-encoded-body-size"}],"title":"9.1. Resource Timing"}],"url":"https://fetch.spec.whatwg.org/#fetch-timing-info-encoded-body-size"},
 "a13a702f": {"dfnID":"a13a702f","dfnText":"SharedWorker","external":true,"refSections":[{"refs":[{"id":"ref-for-sharedworker"},{"id":"ref-for-sharedworker\u2460"}],"title":"6. Permissions Policy integration"},{"refs":[{"id":"ref-for-sharedworker\u2461"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"}],"url":"https://html.spec.whatwg.org/multipage/workers.html#sharedworker"},
 "a37f05fd": {"dfnID":"a37f05fd","dfnText":"strip leading and trailing ASCII whitespace","external":true,"refSections":[{"refs":[{"id":"ref-for-strip-leading-and-trailing-ascii-whitespace"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"}],"url":"https://infra.spec.whatwg.org/#strip-leading-and-trailing-ascii-whitespace"},
-"a3b18719": {"dfnID":"a3b18719","dfnText":"append (for set)","external":true,"refSections":[{"refs":[{"id":"ref-for-set-append"}],"title":"2.2. COS entries"},{"refs":[{"id":"ref-for-set-append\u2460"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-set-append\u2461"}],"title":"3.4. Storing fetched resources"},{"refs":[{"id":"ref-for-set-append\u2462"}],"title":"3.5. Resource visibility upgrades"},{"refs":[{"id":"ref-for-set-append\u2463"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"}],"url":"https://infra.spec.whatwg.org/#set-append"},
+"a3b18719": {"dfnID":"a3b18719","dfnText":"append (for set)","external":true,"refSections":[{"refs":[{"id":"ref-for-set-append"}],"title":"2.2. COS entries"},{"refs":[{"id":"ref-for-set-append\u2460"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-set-append\u2461"}],"title":"3.4. Storing fetched resources"},{"refs":[{"id":"ref-for-set-append\u2462"}],"title":"3.5. Resource visibility upgrades"},{"refs":[{"id":"ref-for-set-append\u2463"}],"title":"5.3. Derived artifacts"},{"refs":[{"id":"ref-for-set-append\u2464"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"}],"url":"https://infra.spec.whatwg.org/#set-append"},
 "a4785085": {"dfnID":"a4785085","dfnText":"WorkerNavigator","external":true,"refSections":[{"refs":[{"id":"ref-for-workernavigator"},{"id":"ref-for-workernavigator\u2460"}],"title":"3. The CrossOriginStorageManager interface"}],"url":"https://html.spec.whatwg.org/multipage/workers.html#workernavigator"},
 "a5c91173": {"dfnID":"a5c91173","dfnText":"SameObject","external":true,"refSections":[{"refs":[{"id":"ref-for-SameObject"}],"title":"3. The CrossOriginStorageManager interface"}],"url":"https://webidl.spec.whatwg.org/#SameObject"},
 "ae8def21": {"dfnID":"ae8def21","dfnText":"contain","external":true,"refSections":[{"refs":[{"id":"ref-for-list-contain"},{"id":"ref-for-list-contain\u2460"}],"title":"3.2. Reading files"},{"refs":[{"id":"ref-for-list-contain\u2461"},{"id":"ref-for-list-contain\u2462"}],"title":"3.2.1. Cross-site lookup budget"},{"refs":[{"id":"ref-for-list-contain\u2463"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-list-contain\u2464"}],"title":"3.5. Resource visibility upgrades"},{"refs":[{"id":"ref-for-list-contain\u2465"},{"id":"ref-for-list-contain\u2466"},{"id":"ref-for-list-contain\u2467"}],"title":"5.1. Storage limits"},{"refs":[{"id":"ref-for-list-contain\u2468"},{"id":"ref-for-list-contain\u2460\u24ea"}],"title":"5.3. Derived artifacts"},{"refs":[{"id":"ref-for-list-contain\u2460\u2460"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"}],"url":"https://infra.spec.whatwg.org/#list-contain"},
@@ -3650,7 +3659,7 @@ let dfnPanelData = {
 "de82addd": {"dfnID":"de82addd","dfnText":"filtered response","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-filtered-response"},{"id":"ref-for-concept-filtered-response\u2460"}],"title":"3.4. Storing fetched resources"}],"url":"https://fetch.spec.whatwg.org/#concept-filtered-response"},
 "derived-artifact": {"dfnID":"derived-artifact","dfnText":"derived artifact","external":false,"refSections":[{"refs":[{"id":"ref-for-derived-artifact"},{"id":"ref-for-derived-artifact\u2460"},{"id":"ref-for-derived-artifact\u2461"},{"id":"ref-for-derived-artifact\u2462"},{"id":"ref-for-derived-artifact\u2463"},{"id":"ref-for-derived-artifact\u2464"},{"id":"ref-for-derived-artifact\u2465"}],"title":"5.3. Derived artifacts"},{"refs":[{"id":"ref-for-derived-artifact\u2466"}],"title":"8.7. Derived artifact timing"}],"url":"#derived-artifact"},
 "derived-artifact-page-chosen-inputs": {"dfnID":"derived-artifact-page-chosen-inputs","dfnText":"page-chosen inputs","external":false,"refSections":[{"refs":[{"id":"ref-for-derived-artifact-page-chosen-inputs"},{"id":"ref-for-derived-artifact-page-chosen-inputs\u2460"}],"title":"5.3. Derived artifacts"},{"refs":[{"id":"ref-for-derived-artifact-page-chosen-inputs\u2461"},{"id":"ref-for-derived-artifact-page-chosen-inputs\u2462"}],"title":"8.7. Derived artifact timing"}],"url":"#derived-artifact-page-chosen-inputs"},
-"derived-artifact-producers": {"dfnID":"derived-artifact-producers","dfnText":"producers","external":false,"refSections":[{"refs":[{"id":"ref-for-derived-artifact-producers"},{"id":"ref-for-derived-artifact-producers\u2460"},{"id":"ref-for-derived-artifact-producers\u2461"},{"id":"ref-for-derived-artifact-producers\u2462"},{"id":"ref-for-derived-artifact-producers\u2463"}],"title":"5.3. Derived artifacts"}],"url":"#derived-artifact-producers"},
+"derived-artifact-producers": {"dfnID":"derived-artifact-producers","dfnText":"producers","external":false,"refSections":[{"refs":[{"id":"ref-for-derived-artifact-producers"},{"id":"ref-for-derived-artifact-producers\u2460"},{"id":"ref-for-derived-artifact-producers\u2461"},{"id":"ref-for-derived-artifact-producers\u2462"},{"id":"ref-for-derived-artifact-producers\u2463"},{"id":"ref-for-derived-artifact-producers\u2464"}],"title":"5.3. Derived artifacts"}],"url":"#derived-artifact-producers"},
 "derived-artifact-sources": {"dfnID":"derived-artifact-sources","dfnText":"sources","external":false,"refSections":[{"refs":[{"id":"ref-for-derived-artifact-sources"},{"id":"ref-for-derived-artifact-sources\u2460"},{"id":"ref-for-derived-artifact-sources\u2461"}],"title":"5.3. Derived artifacts"},{"refs":[{"id":"ref-for-derived-artifact-sources\u2462"}],"title":"8.7. Derived artifact timing"}],"url":"#derived-artifact-sources"},
 "determine-cos-disclosure": {"dfnID":"determine-cos-disclosure","dfnText":"determine COS disclosure","external":false,"refSections":[{"refs":[{"id":"ref-for-determine-cos-disclosure"},{"id":"ref-for-determine-cos-disclosure\u2460"}],"title":"2.2. COS entries"},{"refs":[{"id":"ref-for-determine-cos-disclosure\u2461"}],"title":"3.2. Reading files"},{"refs":[{"id":"ref-for-determine-cos-disclosure\u2462"}],"title":"3.5. Resource visibility upgrades"},{"refs":[{"id":"ref-for-determine-cos-disclosure\u2463"}],"title":"8.4. Availability gating"},{"refs":[{"id":"ref-for-determine-cos-disclosure\u2464"}],"title":"8.6. GREASE\u2019ing"}],"url":"#determine-cos-disclosure"},
 "determine-derived-artifact-reuse": {"dfnID":"determine-derived-artifact-reuse","dfnText":"determine derived artifact reuse","external":false,"refSections":[{"refs":[{"id":"ref-for-determine-derived-artifact-reuse"}],"title":"5.3. Derived artifacts"}],"url":"#determine-derived-artifact-reuse"},
