@@ -9,8 +9,8 @@
 // independent sites — the k-anonymity privacy threshold — and ranks them by a
 // traffic-weighted score (see query for the scoring formula). A site is the
 // registrable domain of the embedding page under the full Public Suffix List,
-// so many subdomains of one site count once. Bodies smaller than 1 KiB
-// uncompressed, such as tracking pixels, are excluded.
+// so many subdomains of one site count once. Bodies smaller than 4 KiB
+// uncompressed, such as empty stubs and tiny config snippets, are excluded.
 //
 // Unlike the other sources, hashes here are NOT computed by this pipeline:
 // they come directly from the HTTP Archive. The ≥100-sites filter already
