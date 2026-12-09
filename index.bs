@@ -362,6 +362,7 @@ steps are:
 1. Let |global| be [=this=]'s [=relevant global object=].
 1. Let |origin| be [=this=]'s associated [=/origin=].
 1. Let |partition| be [=this=]'s [=CrossOriginStorageManager/partition=].
+1. Let |budgetSite| be the [=COS budget site=] of [=this=]'s [=relevant settings object=].
 1. If the result of running [=check Cross-Origin Storage permission=] given |global| is
    false, then:
    1. [=Queue a global task=] on the [=DOM manipulation task source=] given |global| to
@@ -380,7 +381,7 @@ steps are:
          |realm|.
    1. Otherwise:
       1. Run [=complete a read request=] given |result|, |hash|, |origin|, |partition|,
-         |global|, and |realm|.
+         |budgetSite|, |global|, and |realm|.
 1. Return |result|.
 
 </div>
@@ -442,7 +443,7 @@ and a {{CrossOriginStorageGetFileHandleOptions}} |options|, return null or a {{T
 
 <div algorithm>
 To <dfn>complete a read request</dfn> given [=a new promise|a promise=] |result|, a [=COS hash=] |hash|, an
-[=/origin=] |origin|, a [=site=] |partition|, a global object |global|, and a [=/Realm=] |realm|:
+[=/origin=] |origin|, a [=site=] |partition|, a [=site=] or null |budgetSite|, a global object |global|, and a [=/Realm=] |realm|:
 
 1. Let |entry| be the [=COS entry=] in the [=COS registry=] whose [=COS entry/hash=]
    [=COS hash/equal|equals=] |hash|, if any, or null otherwise.
@@ -453,7 +454,7 @@ To <dfn>complete a read request</dfn> given [=a new promise|a promise=] |result|
    decided by [=apply availability gating=] below; there is no earlier branch that could answer
    before it. See [[#in-progress-writes]].
 1. Let |disclosableEntry| be the result of running [=apply availability gating=] given |entry|,
-   |origin|, and |partition|.
+   |origin|, |partition|, and |budgetSite|.
 1. If |disclosableEntry| is null:
    1. [=Queue a global task=] on the [=DOM manipulation task source=] given |global| to
       [=/reject=] |result| with a "{{NotFoundError}}" {{DOMException}}.
@@ -534,11 +535,12 @@ To <dfn>determine COS disclosure</dfn> given a [=COS entry=] or null |entry|, an
 
 <div algorithm>
 To <dfn>apply availability gating</dfn> given a [=COS entry=] or null |entry|, an
-[=/origin=] |origin|, and a [=site=] |partition|, return a [=COS entry=] or null:
+[=/origin=] |origin|, a [=site=] |partition|, and a [=site=] or null |budgetSite|, return a
+[=COS entry=] or null:
 
 1. If the result of running [=is an uncharged lookup=] given |entry|, |origin|, and |partition|
-   is false, and the result of running [=charge a cross-site lookup=] given |partition| is false,
-   return null.
+   is false, and either |budgetSite| is null or the result of running
+   [=charge a cross-site lookup=] given |budgetSite| is false, return null.
 
    Note: A lookup refused for being over budget returns null, which [=complete a read request=]
    turns into the same "{{NotFoundError}}" {{DOMException}} a miss gets, in the same time. A
@@ -553,9 +555,11 @@ To <dfn>apply availability gating</dfn> given a [=COS entry=] or null |entry|, a
 
 Every [=site=] has a <dfn>cross-site lookup budget</dfn>, a [=struct=] with the [=struct/items=]
 <dfn for="cross-site lookup budget">count</dfn>, a non-negative integer, initially 0, and
-<dfn for="cross-site lookup budget">window start</dfn>, a point in time or null, initially null. The
-budget belongs to the top-level site the user is visiting, so every frame on a page, and every
-origin those frames bring, draws from the same one.
+<dfn for="cross-site lookup budget">window start</dfn>, a point in time or null, initially null, and
+<dfn for="cross-site lookup budget">opened</dfn>, a boolean, initially false. The budget belongs to
+the top-level site the user is visiting, so every frame on a page, and every origin those frames
+bring, draws from the same one. A top-level page the user did not bring up draws from the budget of
+the page that navigated to it (see [[#budget-site]]).
 
 A user agent has an [=implementation-defined=] <dfn>maximum cross-site lookups</dfn>, a small
 positive integer, and an [=implementation-defined=] <dfn>lookup window</dfn>, a length of time.
@@ -610,6 +614,75 @@ To <dfn>charge a cross-site lookup</dfn> given a [=site=] |partition|, return a 
 A lookup through any of the [[#integration-with-other-specifications|host integrations]] reaches
 [=apply availability gating=] the same way a {{CrossOriginStorageManager/getFileHandle()}} call
 does, so it is charged on the same terms. The budget counts all of them together.
+
+#### Budget site #### {#budget-site}
+
+A tracker that controls several sites can make each one the top-level page in turn, through a
+chain of navigations that each page starts by itself on load, and spend every site's budget within
+one visit. A server-side redirect creates no {{Document}}, so every hop of such a chain is a page
+that loads and navigates onward without the user. The [=COS budget site=] charges the whole chain to
+the budget of the page where it began, until the user brings up or interacts with a page.
+
+Each {{Document}} has a <dfn for="Document">COS budget site</dfn>, a [=site=] or null, initially
+null. It is only used for a {{Document}} whose [=node navigable=] is a [=top-level traversable=].
+
+Whenever the user agent creates a {{Document}} |document| for a [=top-level traversable=] while
+running [=navigate=], it must run the following steps, given that navigation's
+<a href="https://html.spec.whatwg.org/multipage/browsing-the-web.html#user-navigation-involvement">user navigation involvement</a>
+|userInvolvement| and its |sourceDocument| [[HTML]]:
+
+1. Let |site| be the [=COS partition=] of |document|'s [=relevant settings object=].
+1. If |userInvolvement| is "`browser UI`" or "`activation`":
+   1. Set |document|'s [=Document/COS budget site=] to |site|.
+   1. Set |site|'s [=cross-site lookup budget=]'s [=cross-site lookup budget/opened=] to true.
+   1. Return.
+1. Set |document|'s [=Document/COS budget site=] to the [=COS budget site=] of |sourceDocument|'s
+   [=relevant settings object=], as it was when the navigation started.
+
+Note: A navigation the user started from the user agent's own interface is the one whose request
+carries `Sec-Fetch-Site: none`, and one triggered by user activation is the one whose request
+carries `Sec-Fetch-User: ?1` [[FETCH-METADATA]]. Every hop of a chain carries
+`Sec-Fetch-Mode: navigate`, so the mode alone does not distinguish them. A server-side redirect
+continues the same navigation and keeps its user navigation involvement, so a click that passes
+through redirects lands with a budget of its own. A page that reloads itself by script stays on
+its own [=Document/COS budget site=].
+
+Whenever the user agent runs
+<a href="https://html.spec.whatwg.org/multipage/interaction.html#activation-notification">activation
+notification</a> for a {{Window}} |window|, it must also run these steps:
+
+1. Let |site| be the [=COS partition=] of |window|'s [=relevant settings object=].
+1. Set the [=Document/COS budget site=] of the [=navigable/active document=] of |window|'s
+   [=Window/navigable=]'s [=navigable/top-level traversable=] to |site|.
+1. Set |site|'s [=cross-site lookup budget=]'s [=cross-site lookup budget/opened=] to true.
+
+Note: Reads need no user activation, so a page reached through such a chain still reads its own
+entries, and still reads other sites' entries while the budget it draws from lasts. The activation
+the [=COS user activation gate=] asks of a write decides here only whose budget pays for a read.
+
+<div algorithm>
+The <dfn>COS budget site</dfn> of an [=environment settings object=] |settings| is the result of
+these steps:
+
+1. Let |global| be |settings|'s [=environment settings object/global object=].
+1. If |global| is a {{Window}} object, return the [=Document/COS budget site=] of the
+   [=navigable/active document=] of |global|'s [=Window/navigable=]'s
+   [=navigable/top-level traversable=].
+1. If |global| is a {{DedicatedWorkerGlobalScope}} object, return the [=COS budget site=] of the
+   [=relevant settings object=] of the first [=list/item=] of |global|'s
+   [=WorkerGlobalScope/owner set=].
+1. Let |partition| be the [=COS partition=] of |settings|.
+1. If |partition|'s [=cross-site lookup budget=]'s [=cross-site lookup budget/opened=] is true,
+   return |partition|.
+1. Return null.
+
+</div>
+
+Note: A shared worker or service worker has no page of its own, so it uses its site's budget only
+once the user has brought up or interacted with a page of that site. Otherwise a page reached
+through a chain could register a worker and have it make the lookups on its own site's budget. A
+null [=COS budget site=] refuses every charged lookup, which leaves lookups answered by the
+reader's own sharing records unaffected.
 
 ## Creating and writing files ## {#creating-and-writing-files}
 
@@ -1281,7 +1354,7 @@ artifact whose [=derived artifact/producers=] is then empty.
 
 <div algorithm>
 To <dfn>determine derived artifact reuse</dfn> given a [=derived artifact=] |artifact|, a [=site=]
-|partition|, and a [=list=] |obtained| of the [=COS hash=] values whose bytes the requesting
+|partition|, a [=site=] or null |budgetSite|, and a [=list=] |obtained| of the [=COS hash=] values whose bytes the requesting
 context supplied from reads of the [=COS registry=], return a boolean:
 
 1. If |artifact|'s [=derived artifact/producers=] [=set/contains=] a [=site=] that is
@@ -1295,7 +1368,8 @@ context supplied from reads of the [=COS registry=], return a boolean:
    [=cross-site lookup budget=]. Bytes from any other source would let a page learn whether an
    entry exists, without either check, from how long the computation takes.
 1. If |artifact|'s [=derived artifact/page-chosen inputs=] [=list/is empty=], return true.
-1. If the result of running [=charge a cross-site lookup=] given |partition| is true:
+1. If |budgetSite| is not null and the result of running [=charge a cross-site lookup=] given
+   |budgetSite| is true:
    1. [=set/Append=] |partition| to |artifact|'s [=derived artifact/producers=].
 
       Note: The site has paid for what this reuse discloses, and would have been recorded had it

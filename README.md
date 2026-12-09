@@ -1047,6 +1047,7 @@ Every lookup that could reveal what another site stored counts against a small b
 
 - **Free lookups** are those answered by a sharing record written under the current top-level site: the requester's own or a same-site origin's file, or a list written there that names the requester. A first lookup for a file the site hasn't stored yet counts; once stored, later lookups for it are free.
 - **One budget per top-level site** (scheme and registrable domain), shared by every frame on the page, so extra origins or subdomains don't multiply it.
+- **Carried along navigations the user didn't make.** A top-level page gets its own site's budget only when the user brought it up, from the browser's own UI (`Sec-Fetch-Site: none`) or with a click (`Sec-Fetch-User: ?1`), or once the user interacts with it. Any other page draws on the budget of the page that navigated to it, so a chain of sites that redirect the tab to each other on load shares one budget between them. A service worker or shared worker uses its site's budget only once the user has brought up or interacted with a page of that site.
 - **Persistence.** The count survives reloads and tabs. Only clearing site data through the browser's own UI resets it; `Clear-Site-Data` doesn't. The write limit persists and resets the same way.
 - **Over budget**, a lookup gets a `NotFoundError` identical to a miss.
 
