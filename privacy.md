@@ -1613,24 +1613,25 @@ real product, is closed off the same as a known tracker.
 ### Mitigation 11 (M11): A budget carried across navigations the user did not make
 
 A top-level page earns an allowance of its own only when the user brought it
-there. The browser already records how each navigation began, and tells servers
-through
-[Fetch Metadata](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Mode)
-request headers. A top-level navigation carries `Sec-Fetch-Mode: navigate` and
-`Sec-Fetch-Dest: document`, and every hop in
-[Attack 9, Variant 2](#variant-2-a92-several-sites-along-a-navigation-chain) is
-such a request. Two companion headers record who started the navigation.
-`Sec-Fetch-Site: none` marks a navigation the user started from the browser's
-own UI, such as the address bar or a bookmark. `Sec-Fetch-User: ?1` marks one
-that a user activation triggered, such as a click on a link.
+there: from the browser's own UI, such as the address bar or a bookmark, or
+through a user activation, such as a click on a link. Any other top-level page
+draws on the allowance of the page that navigated it, which may itself be
+drawing on another's, so a whole chain shares the allowance of the page where it
+began. The browser records how each navigation began as part of the navigation
+itself, so the rule needs nothing from the page or the server. A server-side
+redirect continues the same navigation, so a click that passes through an ad
+network's redirects still lands with an allowance of its own.
 
-A top-level page whose navigation carried either one draws on its own site's
-allowance. Any other top-level page draws on the allowance of the page that
-navigated it, which may itself be drawing on another's, so a whole chain shares
-the allowance of the page where it began. A server-side redirect continues the
-same navigation, so a click that passes through an ad network's redirects still
-lands with an allowance of its own, as `Sec-Fetch-User: ?1` on the final request
-shows.
+These are the same facts that
+[Fetch Metadata](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Mode)
+request headers report to servers. A navigation started from the browser's UI
+carries `Sec-Fetch-Site: none`, and one triggered by user activation carries
+`Sec-Fetch-User: ?1`. A server that receives `Sec-Fetch-Site: cross-site`
+without `Sec-Fetch-User` can tell that the page it serves will share another
+page's allowance until the user interacts with it. `Sec-Fetch-Mode` is
+`navigate` on every hop of
+[Attack 9, Variant 2](#variant-2-a92-several-sites-along-a-navigation-chain), so
+it carries none of this.
 
 A page also earns its own allowance once the user interacts with it, through the
 same user activation that
