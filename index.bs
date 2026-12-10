@@ -626,18 +626,36 @@ the budget of the page where it began, until the user brings up or interacts wit
 Each {{Document}} has a <dfn for="Document">COS budget site</dfn>, a [=site=] or null, initially
 null. It is only used for a {{Document}} whose [=node navigable=] is a [=top-level traversable=].
 
+The
+<a href="https://html.spec.whatwg.org/multipage/browsing-the-web.html#navigation-params">navigation params</a>
+of a navigation have an additional item, its
+<dfn for="navigation params">initiator COS budget site</dfn>, a [=site=] or null, initially null.
+
+Whenever the user agent runs [=navigate=] on a [=top-level traversable=], given a
+|sourceDocument|, it must set the [=navigation params/initiator COS budget site=] of that
+navigation to the [=COS budget site=] of |sourceDocument|'s [=relevant settings object=]. It does
+so in the step where [=navigate=] snapshots |sourceDocument|'s origin, before any of its steps run
+[=in parallel=], and carries the value through to the navigation params of the response that
+creates the {{Document}} [[HTML]].
+
 Whenever the user agent creates a {{Document}} |document| for a [=top-level traversable=] while
 running [=navigate=], it must run the following steps, given that navigation's
 <a href="https://html.spec.whatwg.org/multipage/browsing-the-web.html#user-navigation-involvement">user navigation involvement</a>
-|userInvolvement| and its |sourceDocument| [[HTML]]:
+|userInvolvement| and its <a href="https://html.spec.whatwg.org/multipage/browsing-the-web.html#navigation-params">navigation params</a>
+|navigationParams| [[HTML]]:
 
 1. Let |site| be the [=COS partition=] of |document|'s [=relevant settings object=].
 1. If |userInvolvement| is "`browser UI`" or "`activation`":
    1. Set |document|'s [=Document/COS budget site=] to |site|.
    1. Set |site|'s [=cross-site lookup budget=]'s [=cross-site lookup budget/opened=] to true.
    1. Return.
-1. Set |document|'s [=Document/COS budget site=] to the [=COS budget site=] of |sourceDocument|'s
-   [=relevant settings object=], as it was when the navigation started.
+1. Set |document|'s [=Document/COS budget site=] to |navigationParams|'s
+   [=navigation params/initiator COS budget site=].
+
+Note: The budget site comes from the initiator as it was when [=navigate=] ran. The initiator can
+close, navigate away, or get user activation of its own before the new {{Document}} is created, and
+none of that changes the budget the new {{Document}} draws on. A tracker therefore cannot hand a
+page a fresh budget by closing the page that started its navigation.
 
 Note: A navigation the user started from the user agent's own interface is the one whose request
 carries `Sec-Fetch-Site: none`, and one triggered by user activation is the one whose request
