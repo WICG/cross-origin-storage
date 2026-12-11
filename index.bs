@@ -157,6 +157,23 @@ The <dfn>COS partition</dfn> of an [=environment settings object=] |settings| is
 a <dfn>first-party COS context</dfn> if the result of [=obtain a site|obtaining a site=] from
 |settings|'s [=environment settings object/origin=] is [=same site=] with its [=COS partition=].
 
+An [=environment settings object=] |settings| is a <dfn>COS-eligible context</dfn> if both
+|settings|'s [=environment settings object/origin=] and its [=environment/top-level origin=] are
+[=HTTP(S) COS origins=]. An [=/origin=] is an <dfn>HTTP(S) COS origin</dfn> if it is a
+[=tuple origin=] whose [=origin/scheme=] is "`http`" or "`https`" and it is a
+[=potentially trustworthy origin=].
+
+Note: [=Secure contexts=] alone do not exclude other schemes: user agents treat `file:` and
+extension schemes such as `chrome-extension:` as potentially trustworthy, so documents on them
+pass the {{SecureContext}} check. Such schemes have no host to key a [=COS partition=] on, and
+implementations that give them a site of their own collapse unrelated documents into one, for
+example every local and UNC `file:` page into a single `file://` site. Requiring an
+[=HTTP(S) COS origin=] for the calling origin as well as the top-level origin also covers a
+`chrome-extension:` or `file:` frame embedded in an `https:` page. Extension pages cannot call
+the API, whether or not the extension holds host permissions. Any extension access to
+Cross-Origin Storage belongs to the user agent's extension platform (see
+[[#provenance-metadata]]).
+
 A <dfn>COS sharing record</dfn> is a [=struct=] with the [=struct/items=]
 <dfn for="COS sharing record">origin</dfn>, an [=/origin=], <dfn for="COS sharing record">partition</dfn>, the
 [=COS partition=] of the write that added the record, and <dfn for="COS sharing record">first-party</dfn>, a
@@ -317,10 +334,9 @@ script itself, has a consequence worth spelling out for workers. A worker create
 Cross-Origin Storage view exactly: what such a worker writes, its creating page can read back, and
 what the page stored, the worker can read. The `blob:` URL is not an origin of its own, and
 revoking it does not detach the worker from that view. A worker created from a `data:` URL
-has an [=opaque origin=]. This specification does not currently define what
-{{CrossOriginStorageManager/getFileHandle()}} does when the <em>calling</em> origin is opaque;
-the origin rule in [=validate a COS request=] governs only the origins a
-caller <em>names</em>. An opaque origin has no stable identity to key
+has an [=opaque origin=], so its relevant settings object is not a [=COS-eligible context=] and
+every {{CrossOriginStorageManager/getFileHandle()}} call it makes rejects with a
+"{{SecurityError}}" {{DOMException}}. An opaque origin has no stable identity to key
 [=COS entry/storing origins=] or [=same site=] comparisons on, so there is nothing meaningful for
 it to be granted.
 
@@ -363,6 +379,14 @@ steps are:
 1. Let |origin| be [=this=]'s associated [=/origin=].
 1. Let |partition| be [=this=]'s [=CrossOriginStorageManager/partition=].
 1. Let |budgetSite| be the [=COS budget site=] of [=this=]'s [=relevant settings object=].
+1. If [=this=]'s [=relevant settings object=] is not a [=COS-eligible context=], then:
+   1. [=Queue a global task=] on the [=DOM manipulation task source=] given |global| to
+      [=/reject=] |result| with a "{{SecurityError}}" {{DOMException}}.
+   1. Return |result|.
+
+   Note: This matches how {{StorageManager/getDirectory()}} rejects for an opaque origin
+   [[FS]], and keeps this case distinct from the "{{NotAllowedError}}" of a permissions policy
+   denial.
 1. If the result of running [=check Cross-Origin Storage permission=] given |global| is
    false, then:
    1. [=Queue a global task=] on the [=DOM manipulation task source=] given |global| to
@@ -903,6 +927,7 @@ To <dfn export>store a fetched resource in Cross-Origin Storage</dfn> given a [=
 |response|, a [=byte sequence=] |bytes|, a [=COS hash=] |hash|, "`*`", a [=list=] of [=strings=],
 or null |origins|, and an [=environment settings object=] |settings|:
 
+1. If |settings| is not a [=COS-eligible context=], return.
 1. If the result of running [=check Cross-Origin Storage permission=] given |settings|'s
    [=environment settings object/global object=] is false, return.
 1. Let |options| be «[ "{{CrossOriginStorageGetFileHandleOptions/origins}}" → |origins| ]» if
