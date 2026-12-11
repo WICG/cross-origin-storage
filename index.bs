@@ -178,7 +178,31 @@ A <dfn>COS sharing record</dfn> is a [=struct=] with the [=struct/items=]
 <dfn for="COS sharing record">origin</dfn>, an [=/origin=], <dfn for="COS sharing record">partition</dfn>, the
 [=COS partition=] of the write that added the record, and <dfn for="COS sharing record">first-party</dfn>, a
 [=boolean=] recording whether that write ran in a [=first-party COS context=]. A record applies to reads whose [=COS partition=] is [=same site=] with its [=COS sharing record/partition=]; see
-[=determine COS disclosure=].
+[=determine COS disclosure=]. A list of records holds at most one record per
+[=COS sharing record/origin=] and [=COS sharing record/partition=] pair.
+
+<div algorithm>
+To <dfn>add a COS sharing record</dfn> given a [=list=] of [=COS sharing records=] |records|, an
+[=/origin=] |origin|, a [=site=] |partition|, a [=boolean=] |firstParty|, and an integer or null
+|limit|, return a [=boolean=]:
+
+1. If |records| [=list/contains=] a record |existing| whose [=COS sharing record/origin=] is
+   |origin| and whose [=COS sharing record/partition=] is |partition|:
+   1. If |firstParty| is true, set |existing|'s [=COS sharing record/first-party=] to true.
+   1. Return true.
+1. If |limit| is not null and |records|'s [=list/size=] is greater than or equal to |limit|,
+   return false.
+1. [=list/Append=] a new [=COS sharing record=] whose [=COS sharing record/origin=] is |origin|,
+   [=COS sharing record/partition=] is |partition|, and [=COS sharing record/first-party=] is
+   |firstParty| to |records|.
+1. Return true.
+
+</div>
+
+Note: A record whose [=COS sharing record/first-party=] is true applies to every read that the
+same record with false applies to, and more. Merging in place therefore never narrows access, and
+it never turns true back into false. It also keeps a write that only widens an existing record
+from being refused once the list is at capacity.
 
 Each user agent has a single <dfn>COS registry</dfn>, a [=map=] from [=COS hash=] values to
 <dfn export>COS entry</dfn> [=structs=], shared by all origins that use Cross-Origin Storage. A
@@ -877,9 +901,8 @@ closed, the complete written [=byte sequence=] |bytes|, and the closing operatio
       writers that both find the hash absent and write it concurrently each arrive here; whichever
       is enqueued second finds the entry the first created and merely adds its own origin and
       records below. Their bytes hash to the same value, so storing them once is sufficient.
-   1. [=set/Append=] a [=COS sharing record=] whose [=COS sharing record/origin=] is |origin|,
-      [=COS sharing record/partition=] is |partition|, and [=COS sharing record/first-party=] is |firstParty| to
-      |entry|'s [=COS entry/storing origins=], if no equal record is already present.
+   1. Run [=add a COS sharing record=] given |entry|'s [=COS entry/storing origins=], |origin|,
+      |partition|, |firstParty|, and null.
    1. Run [=upgrade resource visibility=] given |entry|, |handle|'s
       [=FileSystemFileHandle/requested origins=], |partition|, |firstParty|, and |settings|'s
       [=environment settings object/global object=].
@@ -980,9 +1003,8 @@ or null |origins|, and an [=environment settings object=] |settings|:
       {{CrossOriginStorageManager/getFileHandle()}} writer for the same hash that is still in
       flight is unaffected: it holds no registry state, and its own [=verify and store=] settles
       normally, finding this entry and adding its origin and sharing records to it.
-   1. [=set/Append=] a [=COS sharing record=] whose [=COS sharing record/origin=] is |origin|,
-      [=COS sharing record/partition=] is |partition|, and [=COS sharing record/first-party=] is |firstParty| to
-      |entry|'s [=COS entry/storing origins=], if no equal record is already present.
+   1. Run [=add a COS sharing record=] given |entry|'s [=COS entry/storing origins=], |origin|,
+      |partition|, |firstParty|, and null.
    1. Run [=upgrade resource visibility=] given |entry|, |requestedOrigins|, |partition|,
       |firstParty|, and |settings|'s [=environment settings object/global object=].
 
@@ -1026,16 +1048,15 @@ To <dfn>upgrade resource visibility</dfn> given a [=COS entry=] |entry|, "`*`", 
    [=COS entry/globally disclosable=]. This is the crux of why the two scopes are stored
    separately; see [=COS entry/globally disclosable=].
 1. [=set/For each=] |candidateOrigin| of |requestedOrigins|:
-   1. Let |record| be a [=COS sharing record=] whose [=COS sharing record/origin=] is |candidateOrigin|,
-      [=COS sharing record/partition=] is |partition|, and [=COS sharing record/first-party=] is |firstParty|.
-   1. If |entry|'s [=COS entry/origins=] [=list/contains=] a record equal to |record|, then
-      [=iteration/continue=].
-   1. If |entry|'s [=COS entry/origins=]'s [=list/size=] equals the user agent's
-      [=maximum origins list length=], then break.
+   1. If the result of running [=add a COS sharing record=] given |entry|'s [=COS entry/origins=],
+      |candidateOrigin|, |partition|, |firstParty|, and the user agent's
+      [=maximum origins list length=] is false, then [=iteration/continue=].
 
-      Note: Any remaining |candidateOrigin| values are silently dropped from this upgrade, since
-      the write itself already succeeded, and the user agent is expected to log a console warning that the entry's origins list is at capacity.
-   1. [=list/Append=] |record| to |entry|'s [=COS entry/origins=].
+      Note: A |candidateOrigin| refused here is silently dropped from this upgrade, since the
+      write itself already succeeded. The user agent is expected to log a console warning that
+      the entry's origins list is at capacity. Once the list is at capacity, a later
+      |candidateOrigin| can still widen a record it already holds, but only when |firstParty| is
+      true. A user agent can therefore stop iterating at capacity when |firstParty| is false.
 
 </div>
 
