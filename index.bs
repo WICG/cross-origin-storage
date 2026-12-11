@@ -25,6 +25,7 @@ spec:webidl; type:dfn; text:resolve
 spec:html; type:dfn; text:origin
 spec:html; type:element; text:link
 spec:html; type:element; text:script
+spec:webdriver2; type:dfn; text:success
 </pre>
 
 <pre class="anchors">
@@ -34,6 +35,8 @@ urlPrefix: https://html.spec.whatwg.org/multipage/browsers.html#; spec: HTML
   type: dfn; text: serialization; for: origin; url: ascii-serialisation-of-an-origin
 urlPrefix: https://fs.spec.whatwg.org/#; spec: FS
   type: dfn; text: name; for: file system entry; url: entry-name
+urlPrefix: https://w3c.github.io/webdriver/#; spec: WEBDRIVER2
+  type: dfn; text: getting a property; url: dfn-getting-properties
 </pre>
 
 <pre class="biblio">
@@ -298,7 +301,7 @@ user.
 
 A [=COS hash=] |hash| is <dfn export data-lt="on the PHL">on the Public Hash List</dfn> if |hash|
 [=COS hash/equal|equals=] an entry of the user agent's current snapshot of the [=Public Hash
-List=].
+List=] or an [=list/item=] of its [=automation PHL additions=] (see [[#automation]]).
 
 Issue: The retrieval protocol, update cadence, data format, popularity thresholds, and governance
 of the Public Hash List are designed in detail as a companion artifact to this specification, in
@@ -1973,6 +1976,9 @@ permit disclosure. This adds noise that makes it harder for a site to distinguis
 from a privacy-motivated false negative, similar to the technique applied by
 [[ua-client-hints|UA Client Hints]].
 
+A user agent must not apply GREASE'ing while its [=GREASE'ing disabled for automation=] flag is
+set (see [[#automation]]).
+
 GREASE'ing applies only to an origin that qualifies through the global scope alone, the same case the [=Public Hash List=] gates (see [=determine COS disclosure=]). A
 user agent must not apply it to [=COS entry/storing origins=], to origins on the explicit
 [=COS entry/origins=] [=list=], or to origins [=same site=] with either.
@@ -2110,6 +2116,103 @@ server, so this discloses nothing that [[#availability-gating]] does not already
 
 Issue(w3c/resource-timing#439): Adding "`cross-origin-storage`" to the values of
 {{PerformanceResourceTiming/deliveryType}} is proposed to the Resource Timing specification.
+
+# Automation # {#automation}
+
+For the purposes of user agent automation and application testing, this document defines the
+following [=extension commands=] for the [[WebDriver2]] specification. They let a test start from a
+known state and make the [=implementation-defined=] parts of [[#availability-gating]] deterministic.
+A user agent must not expose them outside an automation session.
+
+A user agent has <dfn>automation PHL additions</dfn>, a [=list=] of [=COS hash=] values, initially
+empty, and a <dfn>GREASE'ing disabled for automation</dfn> flag, initially unset.
+
+## Reset Cross-Origin Storage ## {#automation-reset}
+
+<table class="def">
+  <tr><th>HTTP Method</th><th>URI Template</th></tr>
+  <tr><td>POST</td><td>/session/{session id}/cross-origin-storage/reset</td></tr>
+</table>
+
+The [=remote end steps=] given |session|, |URL variables|, and |parameters| are:
+
+1. [=parallel queue/enqueue the following steps|Enqueue the following steps=] to the
+   [=Cross-Origin Storage queue=], and wait for them to complete:
+   1. [=map/Clear=] the [=COS registry=].
+   1. Remove every [=derived artifact=].
+   1. For each [=site=], reset its [=cross-site lookup budget=] and its [=COS write limit=] to their
+      initial state, and [=set/empty=] its [=pending global entries=].
+   1. [=list/Empty=] the [=automation PHL additions=], and unset the
+      [=GREASE'ing disabled for automation=] flag.
+   1. Restore the user agent's [=implementation-defined=] [=maximum cross-site lookups=] and
+      maximum number of writes of the [=COS write limit=].
+1. Return [=success=] with data null.
+
+## Set Cross-Origin Storage limits ## {#automation-set-limits}
+
+<table class="def">
+  <tr><th>HTTP Method</th><th>URI Template</th></tr>
+  <tr><td>POST</td><td>/session/{session id}/cross-origin-storage/limits</td></tr>
+</table>
+
+The [=remote end steps=] given |session|, |URL variables|, and |parameters| are:
+
+1. Let |maxLookups| be the result of [=getting a property=] named "`maxLookups`" from
+   |parameters|.
+1. If |maxLookups| is neither undefined nor an integer greater than or equal to 0, return a
+   [=error|WebDriver error=] with [=error code|WebDriver error code=] [=invalid argument=].
+1. Let |maxWrites| be the result of [=getting a property=] named "`maxWrites`" from |parameters|.
+1. If |maxWrites| is neither undefined nor an integer greater than or equal to 0, return a
+   [=error|WebDriver error=] with [=error code|WebDriver error code=] [=invalid argument=].
+1. Let |grease| be the result of [=getting a property=] named "`grease`" from |parameters|.
+1. If |grease| is neither undefined nor a boolean, return a [=error|WebDriver error=] with
+   [=error code|WebDriver error code=] [=invalid argument=].
+1. [=parallel queue/enqueue the following steps|Enqueue the following steps=] to the
+   [=Cross-Origin Storage queue=], and wait for them to complete:
+   1. If |maxLookups| is not undefined, set the user agent's [=maximum cross-site lookups=] to
+      |maxLookups|.
+   1. If |maxWrites| is not undefined, set the maximum number of writes of every [=site=]'s
+      [=COS write limit=] to |maxWrites|.
+   1. If |grease| is false, set the [=GREASE'ing disabled for automation=] flag. If |grease| is
+      true, unset it.
+1. Return [=success=] with data null.
+
+Note: A [=maximum cross-site lookups=] of 0 makes every charged lookup fail, which lets a test
+observe which lookups are charged without first spending a budget of unknown size.
+
+## Add to the Public Hash List ## {#automation-add-to-phl}
+
+<table class="def">
+  <tr><th>HTTP Method</th><th>URI Template</th></tr>
+  <tr><td>POST</td><td>/session/{session id}/cross-origin-storage/public-hash-list</td></tr>
+</table>
+
+The [=remote end steps=] given |session|, |URL variables|, and |parameters| are:
+
+1. Let |hashes| be the result of [=getting a property=] named "`hashes`" from |parameters|.
+1. If |hashes| is not an {{Array}}, return a [=error|WebDriver error=] with
+   [=error code|WebDriver error code=] [=invalid argument=].
+1. Let |additions| be an empty [=list=].
+1. For each |item| of |hashes|:
+   1. Let |algorithm| be the result of [=getting a property=] named "`algorithm`" from |item|.
+   1. Let |value| be the result of [=getting a property=] named "`value`" from |item|.
+   1. If |algorithm| or |value| is not a [=string=], return a [=error|WebDriver error=] with
+      [=error code|WebDriver error code=] [=invalid argument=].
+   1. If the result of running [=validate a COS request=] given
+      «[ "{{CrossOriginStorageGetFileHandleHash/algorithm}}" → |algorithm|,
+      "{{CrossOriginStorageGetFileHandleHash/value}}" → |value| ]» and an empty
+      {{CrossOriginStorageGetFileHandleOptions}} is not null, return a [=error|WebDriver error=]
+      with [=error code|WebDriver error code=] [=invalid argument=].
+   1. [=list/Append=] a new [=COS hash=] whose [=COS hash/algorithm=] is |algorithm| and whose
+      [=COS hash/value=] is |value| to |additions|.
+1. [=parallel queue/enqueue the following steps|Enqueue the following steps=] to the
+   [=Cross-Origin Storage queue=], and wait for them to complete:
+   1. [=list/Extend=] the [=automation PHL additions=] with |additions|.
+1. Return [=success=] with data null.
+
+Note: A test can then share bytes unique to its run with every origin, so it no longer needs a
+widely deployed resource whose [=COS entry/storing origins=] earlier runs and other tests have
+already added to.
 
 <h2 class="no-num" id="acks">Acknowledgments</h2>
 
