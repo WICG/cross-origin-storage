@@ -37,6 +37,9 @@ urlPrefix: https://fs.spec.whatwg.org/#; spec: FS
   type: dfn; text: name; for: file system entry; url: entry-name
 urlPrefix: https://w3c.github.io/webdriver/#; spec: WEBDRIVER2
   type: dfn; text: getting a property; url: dfn-getting-properties
+urlPrefix: https://w3c.github.io/webdriver-bidi/#; spec: WEBDRIVER-BIDI
+  type: dfn; text: storage partition; url: storage-partition
+  type: dfn; text: no such user context; url: errors-no-such-user-context
 </pre>
 
 <pre class="biblio">
@@ -301,7 +304,8 @@ user.
 
 A [=COS hash=] |hash| is <dfn export data-lt="on the PHL">on the Public Hash List</dfn> if |hash|
 [=COS hash/equal|equals=] an entry of the user agent's current snapshot of the [=Public Hash
-List=] or an [=list/item=] of its [=automation PHL additions=] (see [[#automation]]).
+List=] or an [=list/item=] of the [=automation PHL additions=] of the [=user context=] whose state is
+consulted (see [[#automation-state]]).
 
 Issue: The retrieval protocol, update cadence, data format, popularity thresholds, and governance
 of the Public Hash List are designed in detail as a companion artifact to this specification, in
@@ -1976,8 +1980,8 @@ permit disclosure. This adds noise that makes it harder for a site to distinguis
 from a privacy-motivated false negative, similar to the technique applied by
 [[ua-client-hints|UA Client Hints]].
 
-A user agent must not apply GREASE'ing while its [=GREASE'ing disabled for automation=] flag is
-set (see [[#automation]]).
+A user agent must not apply GREASE'ing in a [=user context=] whose
+[=GREASE'ing disabled for automation=] flag is set (see [[#automation-state]]).
 
 GREASE'ing applies only to an origin that qualifies through the global scope alone, the same case the [=Public Hash List=] gates (see [=determine COS disclosure=]). A
 user agent must not apply it to [=COS entry/storing origins=], to origins on the explicit
@@ -2119,16 +2123,124 @@ Issue(w3c/resource-timing#439): Adding "`cross-origin-storage`" to the values of
 
 # Automation # {#automation}
 
-For the purposes of user agent automation and application testing, this document defines the
-following [=extension commands=] for the [[WebDriver2]] specification. They let a test start from a
-known state and make the [=implementation-defined=] parts of [[#availability-gating]] and
-[[#storage-limits]] deterministic.
-A user agent must not expose them outside an automation session.
+For the purposes of user agent automation and application testing, this document defines
+[=extension commands=] for the [[WebDriver2]] specification and a `crossOriginStorage` module for
+the [[WEBDRIVER-BIDI]] specification. Both let a test start from a known state and make the
+[=implementation-defined=] parts of [[#availability-gating]] and [[#storage-limits]]
+deterministic. They share the algorithms in [[#automation-algorithms]]. A user agent must not
+expose them outside an automation session.
 
-A user agent has <dfn>automation PHL additions</dfn>, a [=list=] of [=COS hash=] values, initially
-empty, and a <dfn>GREASE'ing disabled for automation</dfn> flag, initially unset.
+## Automation state ## {#automation-state}
 
-## Reset Cross-Origin Storage ## {#automation-reset}
+Cross-Origin Storage state belongs to a [=storage partition=]. A user agent that has more than one
+[=user context=] [[WEBDRIVER-BIDI]] keeps a separate [=COS registry=], separate
+[=derived artifacts=], and, for every [=site=] and [=/origin=], a separate
+[=cross-site lookup budget=], [=COS write limit=], and set of [=pending global entries=] in the
+[=storage partition=] of each. Every algorithm in this specification uses the state of the
+[=storage partition=] that the [=environment settings object=] it runs for belongs to. A user agent
+without [=user contexts=] behaves as if it had exactly one.
+
+Each [=user context=] has:
+
+: <dfn>automation PHL additions</dfn>
+:: A [=list=] of [=COS hash=] values, initially empty.
+: <dfn>GREASE'ing disabled for automation</dfn>
+:: A flag, initially unset.
+: <dfn>COS limit overrides</dfn>
+:: A [=map=] from the names in the following table to non-negative integers, initially empty.
+  While it holds a value for a name, that value replaces the corresponding
+  [=implementation-defined=] limit for every [=site=] and [=/origin=] in the [=user context=].
+
+<table class="data">
+  <thead><tr><th>Name</th><th>Limit</th></tr></thead>
+  <tr><td>"`maxLookups`"</td><td>The [=maximum cross-site lookups=]</td></tr>
+  <tr><td>"`maxWrites`"</td><td>The maximum number of writes of the [=COS write limit=]</td></tr>
+  <tr><td>"`maxWriteBytes`"</td><td>The maximum number of bytes of the [=COS write limit=]</td></tr>
+  <tr><td>"`storageLimit`"</td><td>The [=COS storage limit=]</td></tr>
+  <tr><td>"`maxOriginsListLength`"</td><td>The [=maximum origins list length=]</td></tr>
+</table>
+
+Note: A "`maxLookups`" value of 0 makes every charged lookup fail, which lets a test observe which
+lookups are charged without first spending a budget of unknown size.
+
+## Automation algorithms ## {#automation-algorithms}
+
+Each of these algorithms takes a [=set=] of [=user contexts=] |userContexts|, and
+[=parallel queue/enqueue the following steps|enqueues=] its steps to the
+[=Cross-Origin Storage queue=] and waits for them to complete.
+
+<div algorithm>
+To <dfn>reset Cross-Origin Storage</dfn> given |userContexts|, for each |userContext| of
+|userContexts|, in the [=storage partition=] of |userContext|:
+
+1. [=map/Clear=] the [=COS registry=].
+1. Remove every [=derived artifact=].
+1. For each [=site=], reset its [=cross-site lookup budget=] and its [=COS write limit=] to their
+   initial state, and [=set/empty=] its [=pending global entries=].
+1. [=list/Empty=] |userContext|'s [=automation PHL additions=], unset its
+   [=GREASE'ing disabled for automation=] flag, and [=map/clear=] its [=COS limit overrides=].
+
+</div>
+
+<div algorithm>
+To <dfn>set Cross-Origin Storage limits</dfn> given |userContexts|, a [=map=] |limits| from names
+in the [=COS limit overrides=] table to non-negative integers, and a boolean or null |grease|, for
+each |userContext| of |userContexts|:
+
+1. [=map/For each=] |name| → |value| of |limits|, [=map/set=] |userContext|'s
+   [=COS limit overrides=][|name|] to |value|.
+1. If |grease| is false, set |userContext|'s [=GREASE'ing disabled for automation=] flag. If
+   |grease| is true, unset it.
+
+</div>
+
+<div algorithm>
+To <dfn>end Cross-Origin Storage windows</dfn> given |userContexts|, for each |userContext| of
+|userContexts|, in the [=storage partition=] of |userContext|:
+
+1. Let |now| be the current time on the clock that [=charge a cross-site lookup=] uses.
+1. For each [=site=] whose [=cross-site lookup budget=]'s
+   [=cross-site lookup budget/window start=] is not null, set that
+   [=cross-site lookup budget/window start=] to |now| minus the [=lookup window=].
+1. For each [=site=], end the current window of its [=COS write limit=], so that the writes and
+   bytes charged in it no longer count against the limit.
+
+</div>
+
+Note: The next [=charge a cross-site lookup|charged lookup=] finds its window over and starts a
+new one, as it would once the [=lookup window=] had passed, so a test observes the user agent's
+own handling of an elapsed window without waiting for it. Nothing else changes: a budget's
+[=cross-site lookup budget/opened=] flag, the [=COS registry=], and every limit keep their state.
+
+<div algorithm>
+To <dfn>add to the Public Hash List for automation</dfn> given |userContexts| and a [=list=] of
+[=COS hash=] values |additions|, for each |userContext| of |userContexts|, [=list/extend=]
+|userContext|'s [=automation PHL additions=] with |additions|.
+
+</div>
+
+Note: A test can then share bytes unique to its run with every origin, so it no longer needs a
+widely deployed resource whose [=COS entry/storing origins=] earlier runs and other tests have
+already added to.
+
+<div algorithm>
+To <dfn>parse an automation hash</dfn> given strings |algorithm| and |value|, return a
+[=COS hash=] or failure:
+
+1. If the result of running [=validate a COS request=] given
+   «[ "{{CrossOriginStorageGetFileHandleHash/algorithm}}" → |algorithm|,
+   "{{CrossOriginStorageGetFileHandleHash/value}}" → |value| ]» and an empty
+   {{CrossOriginStorageGetFileHandleOptions}} is not null, return failure.
+1. Return a new [=COS hash=] whose [=COS hash/algorithm=] is |algorithm| and whose
+   [=COS hash/value=] is |value|.
+
+</div>
+
+## WebDriver extension commands ## {#automation-classic}
+
+Each of these commands applies to every [=user context=] of the user agent.
+
+### Reset Cross-Origin Storage ### {#automation-reset}
 
 <table class="def">
   <tr><th>HTTP Method</th><th>URI Template</th></tr>
@@ -2137,20 +2249,10 @@ empty, and a <dfn>GREASE'ing disabled for automation</dfn> flag, initially unset
 
 The [=remote end steps=] given |session|, |URL variables|, and |parameters| are:
 
-1. [=parallel queue/enqueue the following steps|Enqueue the following steps=] to the
-   [=Cross-Origin Storage queue=], and wait for them to complete:
-   1. [=map/Clear=] the [=COS registry=].
-   1. Remove every [=derived artifact=].
-   1. For each [=site=], reset its [=cross-site lookup budget=] and its [=COS write limit=] to their
-      initial state, and [=set/empty=] its [=pending global entries=].
-   1. [=list/Empty=] the [=automation PHL additions=], and unset the
-      [=GREASE'ing disabled for automation=] flag.
-   1. Restore the user agent's [=implementation-defined=] [=maximum cross-site lookups=], the
-      maximum number of writes and of bytes of the [=COS write limit=], the
-      [=COS storage limit=], and the [=maximum origins list length=].
+1. Run [=reset Cross-Origin Storage=] given every [=user context=].
 1. Return [=success=] with data null.
 
-## Set Cross-Origin Storage limits ## {#automation-set-limits}
+### Set Cross-Origin Storage limits ### {#automation-set-limits}
 
 <table class="def">
   <tr><th>HTTP Method</th><th>URI Template</th></tr>
@@ -2159,49 +2261,21 @@ The [=remote end steps=] given |session|, |URL variables|, and |parameters| are:
 
 The [=remote end steps=] given |session|, |URL variables|, and |parameters| are:
 
-1. Let |maxLookups| be the result of [=getting a property=] named "`maxLookups`" from
-   |parameters|.
-1. If |maxLookups| is neither undefined nor an integer greater than or equal to 0, return a
-   [=error|WebDriver error=] with [=error code|WebDriver error code=] [=invalid argument=].
-1. Let |maxWrites| be the result of [=getting a property=] named "`maxWrites`" from |parameters|.
-1. If |maxWrites| is neither undefined nor an integer greater than or equal to 0, return a
-   [=error|WebDriver error=] with [=error code|WebDriver error code=] [=invalid argument=].
-1. Let |maxWriteBytes| be the result of [=getting a property=] named "`maxWriteBytes`" from
-   |parameters|.
-1. If |maxWriteBytes| is neither undefined nor an integer greater than or equal to 0, return a
-   [=error|WebDriver error=] with [=error code|WebDriver error code=] [=invalid argument=].
-1. Let |storageLimit| be the result of [=getting a property=] named "`storageLimit`" from
-   |parameters|.
-1. If |storageLimit| is neither undefined nor an integer greater than or equal to 0, return a
-   [=error|WebDriver error=] with [=error code|WebDriver error code=] [=invalid argument=].
-1. Let |maxOriginsListLength| be the result of [=getting a property=] named
-   "`maxOriginsListLength`" from |parameters|.
-1. If |maxOriginsListLength| is neither undefined nor an integer greater than or equal to 1,
-   return a [=error|WebDriver error=] with [=error code|WebDriver error code=]
-   [=invalid argument=].
+1. Let |limits| be an empty [=map=].
+1. For each |name| in the [=COS limit overrides=] table:
+   1. Let |value| be the result of [=getting a property=] named |name| from |parameters|.
+   1. If |value| is undefined, [=iteration/continue=].
+   1. Let |minimum| be 1 if |name| is "`maxOriginsListLength`", and 0 otherwise.
+   1. If |value| is not an integer greater than or equal to |minimum|, return a
+      [=error|WebDriver error=] with [=error code|WebDriver error code=] [=invalid argument=].
+   1. [=map/Set=] |limits|[|name|] to |value|.
 1. Let |grease| be the result of [=getting a property=] named "`grease`" from |parameters|.
-1. If |grease| is neither undefined nor a boolean, return a [=error|WebDriver error=] with
-   [=error code|WebDriver error code=] [=invalid argument=].
-1. [=parallel queue/enqueue the following steps|Enqueue the following steps=] to the
-   [=Cross-Origin Storage queue=], and wait for them to complete:
-   1. If |maxLookups| is not undefined, set the user agent's [=maximum cross-site lookups=] to
-      |maxLookups|.
-   1. If |maxWrites| is not undefined, set the maximum number of writes of every [=site=]'s
-      [=COS write limit=] to |maxWrites|.
-   1. If |maxWriteBytes| is not undefined, set the maximum number of bytes of every [=site=]'s
-      [=COS write limit=] to |maxWriteBytes|.
-   1. If |storageLimit| is not undefined, set the [=COS storage limit=] of every [=/origin=] to
-      |storageLimit|.
-   1. If |maxOriginsListLength| is not undefined, set the user agent's
-      [=maximum origins list length=] to |maxOriginsListLength|.
-   1. If |grease| is false, set the [=GREASE'ing disabled for automation=] flag. If |grease| is
-      true, unset it.
+1. If |grease| is undefined, set it to null. Otherwise, if |grease| is not a boolean, return a
+   [=error|WebDriver error=] with [=error code|WebDriver error code=] [=invalid argument=].
+1. Run [=set Cross-Origin Storage limits=] given every [=user context=], |limits|, and |grease|.
 1. Return [=success=] with data null.
 
-Note: A [=maximum cross-site lookups=] of 0 makes every charged lookup fail, which lets a test
-observe which lookups are charged without first spending a budget of unknown size.
-
-## End Cross-Origin Storage windows ## {#automation-end-windows}
+### End Cross-Origin Storage windows ### {#automation-end-windows}
 
 <table class="def">
   <tr><th>HTTP Method</th><th>URI Template</th></tr>
@@ -2210,22 +2284,10 @@ observe which lookups are charged without first spending a budget of unknown siz
 
 The [=remote end steps=] given |session|, |URL variables|, and |parameters| are:
 
-1. [=parallel queue/enqueue the following steps|Enqueue the following steps=] to the
-   [=Cross-Origin Storage queue=], and wait for them to complete:
-   1. Let |now| be the current time on the clock that [=charge a cross-site lookup=] uses.
-   1. For each [=site=] whose [=cross-site lookup budget=]'s
-      [=cross-site lookup budget/window start=] is not null, set that
-      [=cross-site lookup budget/window start=] to |now| minus the [=lookup window=].
-   1. For each [=site=], end the current window of its [=COS write limit=], so that the writes
-      and bytes charged in it no longer count against the limit.
+1. Run [=end Cross-Origin Storage windows=] given every [=user context=].
 1. Return [=success=] with data null.
 
-Note: The next [=charge a cross-site lookup|charged lookup=] finds its window over and starts a
-new one, as it would once the [=lookup window=] had passed, so a test observes the user agent's
-own handling of an elapsed window without waiting for it. Nothing else changes: a budget's
-[=cross-site lookup budget/opened=] flag, the [=COS registry=], and every limit keep their state.
-
-## Add to the Public Hash List ## {#automation-add-to-phl}
+### Add to the Public Hash List ### {#automation-add-to-phl}
 
 <table class="def">
   <tr><th>HTTP Method</th><th>URI Template</th></tr>
@@ -2243,21 +2305,180 @@ The [=remote end steps=] given |session|, |URL variables|, and |parameters| are:
    1. Let |value| be the result of [=getting a property=] named "`value`" from |item|.
    1. If |algorithm| or |value| is not a [=string=], return a [=error|WebDriver error=] with
       [=error code|WebDriver error code=] [=invalid argument=].
-   1. If the result of running [=validate a COS request=] given
-      «[ "{{CrossOriginStorageGetFileHandleHash/algorithm}}" → |algorithm|,
-      "{{CrossOriginStorageGetFileHandleHash/value}}" → |value| ]» and an empty
-      {{CrossOriginStorageGetFileHandleOptions}} is not null, return a [=error|WebDriver error=]
-      with [=error code|WebDriver error code=] [=invalid argument=].
-   1. [=list/Append=] a new [=COS hash=] whose [=COS hash/algorithm=] is |algorithm| and whose
-      [=COS hash/value=] is |value| to |additions|.
-1. [=parallel queue/enqueue the following steps|Enqueue the following steps=] to the
-   [=Cross-Origin Storage queue=], and wait for them to complete:
-   1. [=list/Extend=] the [=automation PHL additions=] with |additions|.
+   1. Let |hash| be the result of running [=parse an automation hash=] given |algorithm| and
+      |value|.
+   1. If |hash| is failure, return a [=error|WebDriver error=] with
+      [=error code|WebDriver error code=] [=invalid argument=].
+   1. [=list/Append=] |hash| to |additions|.
+1. Run [=add to the Public Hash List for automation=] given every [=user context=] and
+   |additions|.
 1. Return [=success=] with data null.
 
-Note: A test can then share bytes unique to its run with every origin, so it no longer needs a
-widely deployed resource whose [=COS entry/storing origins=] earlier runs and other tests have
-already added to.
+## The crossOriginStorage module ## {#automation-bidi}
+
+The `crossOriginStorage` module extends [[WEBDRIVER-BIDI]] with commands that control
+Cross-Origin Storage state. Each command takes an optional `userContexts` parameter, which limits it
+to those [=user contexts=], so tests that run in parallel in separate user contexts do not share
+state.
+
+### Definition ### {#automation-bidi-definition}
+
+[Remote end definition](https://w3c.github.io/webdriver-bidi/#cddl-module-remote-end-definition):
+
+<pre highlight="cddl">
+CrossOriginStorageCommand = (
+  crossOriginStorage.Reset //
+  crossOriginStorage.SetLimits //
+  crossOriginStorage.EndWindows //
+  crossOriginStorage.AddToPublicHashList
+)
+</pre>
+
+<div algorithm>
+To <dfn>get the targeted user contexts</dfn> given a [=map=] |command parameters|:
+
+1. If |command parameters| does not [=map/contain=] "`userContexts`", return a [=set=] holding
+   every [=user context=].
+1. Let |userContexts| be an empty [=set=].
+1. For each |userContextId| of |command parameters|["`userContexts`"]:
+   1. Let |userContext| be the result of running [=get user context=] given |userContextId|.
+   1. If |userContext| is null, return a [=error|WebDriver error=] with
+      [=error code|WebDriver error code=] [=no such user context=].
+   1. [=set/Append=] |userContext| to |userContexts|.
+1. Return |userContexts|.
+
+</div>
+
+### The crossOriginStorage.reset command ### {#automation-bidi-reset}
+
+<dl>
+  <dt>Command type</dt>
+  <dd>
+<pre highlight="cddl">
+crossOriginStorage.Reset = (
+  method: "crossOriginStorage.reset",
+  params: crossOriginStorage.ResetParameters
+)
+
+crossOriginStorage.ResetParameters = {
+  ? userContexts: [+text],
+}
+</pre>
+  </dd>
+  <dt>Result type</dt>
+  <dd><code>EmptyResult</code></dd>
+</dl>
+
+The [=remote end steps=] given |session| and |command parameters| are:
+
+1. Let |userContexts| be the result of running [=get the targeted user contexts=] given
+   |command parameters|. If it is an error, return it.
+1. Run [=reset Cross-Origin Storage=] given |userContexts|.
+1. Return [=success=] with data null.
+
+### The crossOriginStorage.setLimits command ### {#automation-bidi-set-limits}
+
+<dl>
+  <dt>Command type</dt>
+  <dd>
+<pre highlight="cddl">
+crossOriginStorage.SetLimits = (
+  method: "crossOriginStorage.setLimits",
+  params: crossOriginStorage.SetLimitsParameters
+)
+
+crossOriginStorage.SetLimitsParameters = {
+  ? maxLookups: js-uint,
+  ? maxWrites: js-uint,
+  ? maxWriteBytes: js-uint,
+  ? storageLimit: js-uint,
+  ? maxOriginsListLength: 1..9007199254740991,
+  ? grease: bool,
+  ? userContexts: [+text],
+}
+</pre>
+  </dd>
+  <dt>Result type</dt>
+  <dd><code>EmptyResult</code></dd>
+</dl>
+
+The [=remote end steps=] given |session| and |command parameters| are:
+
+1. Let |userContexts| be the result of running [=get the targeted user contexts=] given
+   |command parameters|. If it is an error, return it.
+1. Let |limits| be an empty [=map=].
+1. For each |name| in the [=COS limit overrides=] table, if |command parameters| [=map/contains=]
+   |name|, [=map/set=] |limits|[|name|] to |command parameters|[|name|].
+1. Let |grease| be |command parameters|["`grease`"] if it [=map/exists=], and null otherwise.
+1. Run [=set Cross-Origin Storage limits=] given |userContexts|, |limits|, and |grease|.
+1. Return [=success=] with data null.
+
+### The crossOriginStorage.endWindows command ### {#automation-bidi-end-windows}
+
+<dl>
+  <dt>Command type</dt>
+  <dd>
+<pre highlight="cddl">
+crossOriginStorage.EndWindows = (
+  method: "crossOriginStorage.endWindows",
+  params: crossOriginStorage.EndWindowsParameters
+)
+
+crossOriginStorage.EndWindowsParameters = {
+  ? userContexts: [+text],
+}
+</pre>
+  </dd>
+  <dt>Result type</dt>
+  <dd><code>EmptyResult</code></dd>
+</dl>
+
+The [=remote end steps=] given |session| and |command parameters| are:
+
+1. Let |userContexts| be the result of running [=get the targeted user contexts=] given
+   |command parameters|. If it is an error, return it.
+1. Run [=end Cross-Origin Storage windows=] given |userContexts|.
+1. Return [=success=] with data null.
+
+### The crossOriginStorage.addToPublicHashList command ### {#automation-bidi-add-to-phl}
+
+<dl>
+  <dt>Command type</dt>
+  <dd>
+<pre highlight="cddl">
+crossOriginStorage.AddToPublicHashList = (
+  method: "crossOriginStorage.addToPublicHashList",
+  params: crossOriginStorage.AddToPublicHashListParameters
+)
+
+crossOriginStorage.AddToPublicHashListParameters = {
+  hashes: [*crossOriginStorage.Hash],
+  ? userContexts: [+text],
+}
+
+crossOriginStorage.Hash = {
+  algorithm: text,
+  value: text,
+}
+</pre>
+  </dd>
+  <dt>Result type</dt>
+  <dd><code>EmptyResult</code></dd>
+</dl>
+
+The [=remote end steps=] given |session| and |command parameters| are:
+
+1. Let |userContexts| be the result of running [=get the targeted user contexts=] given
+   |command parameters|. If it is an error, return it.
+1. Let |additions| be an empty [=list=].
+1. For each |item| of |command parameters|["`hashes`"]:
+   1. Let |hash| be the result of running [=parse an automation hash=] given
+      |item|["`algorithm`"] and |item|["`value`"].
+   1. If |hash| is failure, return a [=error|WebDriver error=] with
+      [=error code|WebDriver error code=] [=invalid argument=].
+   1. [=list/Append=] |hash| to |additions|.
+1. Run [=add to the Public Hash List for automation=] given |userContexts| and |additions|.
+1. Return [=success=] with data null.
 
 <h2 class="no-num" id="acks">Acknowledgments</h2>
 
