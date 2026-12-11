@@ -6,7 +6,7 @@
   <link href="https://www.w3.org/StyleSheets/TR/2021/cg-draft" rel="stylesheet">
   <meta content="Bikeshed version 88d7408cd, updated Thu Dec 10 22:35:56 2026 +0000" name="generator">
   <link href="https://wicg.github.io/cross-origin-storage/" rel="canonical">
-  <meta content="7c83aab2bbc8012ce262baee433e872477e8b9cd" name="revision">
+  <meta content="0072286a4305fccbf4836c7cceb2cfbc3873ae50" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://www.w3.org/StyleSheets/TR/2021/dark.css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css">
 <style>
@@ -930,7 +930,8 @@ defined in its own host specification; see <a href="#integration-with-other-spec
     <dt data-md><dfn class="dfn-paneled" data-dfn-for="COS hash" data-dfn-type="dfn" data-noexport id="cos-hash-value">value</dfn>
     <dd data-md>
      <p>A <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string①">string</a> that is a lowercase hexadecimal encoding of a digest produced by
- <a data-link-type="dfn" href="#cos-hash-algorithm" id="ref-for-cos-hash-algorithm">algorithm</a>. For "<code>SHA-256</code>", this is 64 characters long.</p>
+ <a data-link-type="dfn" href="#cos-hash-algorithm" id="ref-for-cos-hash-algorithm">algorithm</a>, two characters per byte of the digest. For "<code>SHA-256</code>", this is 64
+ characters long.</p>
    </dl>
    <p>The <code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragegetfilehandlehash-algorithm" id="ref-for-dom-crossoriginstoragegetfilehandlehash-algorithm">algorithm</a></code> dictionary member is typed as a plain
 <code>DOMString</code>, even though its value space is exactly the set of names accepted by <a data-link-type="biblio" href="#biblio-webcrypto" title="Web Cryptography Level 2">[WEBCRYPTO]</a>’s
@@ -1280,20 +1281,23 @@ and a <code class="idl"><a data-link-type="idl" href="#dictdef-crossoriginstorag
  <a data-link-type="dfn" href="#cos-hash" id="ref-for-cos-hash⑥">COS hash</a> alone, a SHA-1 collision would let one origin’s bytes answer reads that another
  origin made for different bytes with the same digest.</p>
      <li data-md>
-      <p>If <var>hash</var>["<code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragegetfilehandlehash-value" id="ref-for-dom-crossoriginstoragegetfilehandlehash-value">value</a></code>"] does not match the regular
- expression <code>/^[0-9a-f]{64}$/</code> when
- <var>hash</var>["<code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragegetfilehandlehash-algorithm" id="ref-for-dom-crossoriginstoragegetfilehandlehash-algorithm②">algorithm</a></code>"] is an <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#ascii-case-insensitive" id="ref-for-ascii-case-insensitive③">ASCII case-insensitive</a>
- match for "<code>SHA-256</code>", return a new <code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#exceptiondef-typeerror" id="ref-for-exceptiondef-typeerror②">TypeError</a></code>.</p>
-      <p class="note" role="note"><span class="marker">Note:</span> Future hash algorithms can define a different expected digest length; this
- specification only normatively constrains "<code>SHA-256</code>", matching its use throughout the
- examples.</p>
+      <p>Let <var>length</var> be twice the length, in bytes, of the digest that the algorithm named by
+ <var>hash</var>["<code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragegetfilehandlehash-algorithm" id="ref-for-dom-crossoriginstoragegetfilehandlehash-algorithm②">algorithm</a></code>"] produces.</p>
+     <li data-md>
+      <p>If <var>hash</var>["<code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragegetfilehandlehash-value" id="ref-for-dom-crossoriginstoragegetfilehandlehash-value">value</a></code>"] is not a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string②">string</a> of exactly
+ <var>length</var> characters, each in the range U+0030 (0) to U+0039 (9) or U+0061 (a) to U+0066 (f),
+ return a new <code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#exceptiondef-typeerror" id="ref-for-exceptiondef-typeerror②">TypeError</a></code>.</p>
+      <p class="note" role="note"><span class="marker">Note:</span> For "<code>SHA-256</code>" this is the regular expression <code>/^[0-9a-f]{64}$/</code>, and for "<code>SHA-384</code>"
+ and "<code>SHA-512</code>" it requires 96 and 128 characters. Checking every algorithm here means a
+ malformed value fails at once, before any bytes are written, and never reaches
+ <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store②">verify and store</a>, where it could only fail as a mismatch.</p>
      <li data-md>
       <p>If <var>options</var>["<code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragegetfilehandleoptions-origins" id="ref-for-dom-crossoriginstoragegetfilehandleoptions-origins④">origins</a></code>"] <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#map-exists" id="ref-for-map-exists">exists</a> and is
  not "<code>*</code>":</p>
       <ol>
        <li data-md>
         <p>Let <var>candidates</var> be <var>options</var>["<code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragegetfilehandleoptions-origins" id="ref-for-dom-crossoriginstoragegetfilehandleoptions-origins⑤">origins</a></code>"],
-  with a single <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string②">string</a> treated as a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list⑧">list</a> of one.</p>
+  with a single <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string③">string</a> treated as a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list⑧">list</a> of one.</p>
        <li data-md>
         <p>If <var>candidates</var>’s <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-size" id="ref-for-list-size①">size</a> is greater than the user agent’s
   <a data-link-type="dfn" href="#maximum-origins-list-length" id="ref-for-maximum-origins-list-length">maximum origins list length</a>, return a new <code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#exceptiondef-typeerror" id="ref-for-exceptiondef-typeerror③">TypeError</a></code>.</p>
@@ -1633,7 +1637,7 @@ null <a data-link-type="dfn" href="#cos-budget-site" id="ref-for-cos-budget-site
 reader’s own sharing records unaffected.</p>
    <h3 class="heading settled" data-level="3.3" id="creating-and-writing-files"><span class="secno">3.3. </span><span class="content">Creating and writing files</span><a class="self-link" href="#creating-and-writing-files"></a></h3>
    <p>A <code class="idl"><a data-link-type="idl" href="https://fs.spec.whatwg.org/#filesystemfilehandle" id="ref-for-filesystemfilehandle②">FileSystemFileHandle</a></code> created by <a data-link-type="dfn" href="#complete-a-create-request" id="ref-for-complete-a-create-request②">complete a create request</a> has an associated
-<dfn class="dfn-paneled" data-dfn-for="FileSystemFileHandle" data-dfn-type="dfn" data-noexport id="filesystemfilehandle-requested-origins">requested origins</dfn>, the value that <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store②">verify and store</a> will
+<dfn class="dfn-paneled" data-dfn-for="FileSystemFileHandle" data-dfn-type="dfn" data-noexport id="filesystemfilehandle-requested-origins">requested origins</dfn>, the value that <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store③">verify and store</a> will
 attempt to <a href="#resource-visibility-upgrades">upgrade</a> the entry’s <a data-link-type="dfn" href="#cos-entry-origins" id="ref-for-cos-entry-origins①②">origins</a> to once the
 handle is successfully written through.</p>
    <p>Every <code class="idl"><a data-link-type="idl" href="https://fs.spec.whatwg.org/#filesystemfilehandle" id="ref-for-filesystemfilehandle③">FileSystemFileHandle</a></code> addressing the <a data-link-type="dfn" href="#cross-origin-storage-file-system" id="ref-for-cross-origin-storage-file-system①">Cross-Origin Storage file system</a> also has an
@@ -1645,10 +1649,10 @@ associated
 <code class="idl"><a data-link-type="idl" href="https://fs.spec.whatwg.org/#dom-filesystemfilehandle-getfile" id="ref-for-dom-filesystemfilehandle-getfile">getFile()</a></code> may disclose the addressed entry’s bytes through that particular
 handle. It is true for a handle returned by <a data-link-type="dfn" href="#complete-a-read-request" id="ref-for-complete-a-read-request②">complete a read request</a>, which has already passed
 <a href="#availability-gating">availability gating</a>, and false for a handle returned by
-<a data-link-type="dfn" href="#complete-a-create-request" id="ref-for-complete-a-create-request③">complete a create request</a> until <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store③">verify and store</a> succeeds for that same handle.</p>
+<a data-link-type="dfn" href="#complete-a-create-request" id="ref-for-complete-a-create-request③">complete a create request</a> until <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store④">verify and store</a> succeeds for that same handle.</p>
    <p class="note" role="note"><span class="marker">Note:</span> A handle addresses a <a data-link-type="dfn" href="#cos-hash" id="ref-for-cos-hash⑨">COS hash</a>, not a <a data-link-type="dfn" href="#cos-entry" id="ref-for-cos-entry⑧">COS entry</a>. <a data-link-type="dfn" href="#complete-a-create-request" id="ref-for-complete-a-create-request④">complete a create request</a> returns
 one for a hash that has no entry in the <a data-link-type="dfn" href="#cos-registry" id="ref-for-cos-registry⑤">COS registry</a> and might never acquire one, so there is no
-entry for it to reference until <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store④">verify and store</a> creates one.</p>
+entry for it to reference until <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑤">verify and store</a> creates one.</p>
    <p class="note" role="note"><span class="marker">Note:</span> This is deliberately a property of each handle. A create request
 returns a handle whether or not an entry for the hash already exists (see
 <a data-link-type="dfn" href="#complete-a-create-request" id="ref-for-complete-a-create-request⑤">complete a create request</a>), so a per-entry rule would let any origin call
@@ -1697,7 +1701,7 @@ To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="complete-a-cre
  leaves the registry exactly as it found it. No other origin can observe that the request
  happened, and no hash can be pinned in a placeholder state that suppresses later reads of it.
  See <a href="#in-progress-writes">§ 8.3 In-progress writes</a>.</p>
-      <p class="note" role="note"><span class="marker">Note:</span> <var>requestedOrigins</var> is applied only by <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑤">verify and store</a>, through
+      <p class="note" role="note"><span class="marker">Note:</span> <var>requestedOrigins</var> is applied only by <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑥">verify and store</a>, through
  <a data-link-type="dfn" href="#upgrade-resource-visibility" id="ref-for-upgrade-resource-visibility">upgrade resource visibility</a>, once the bytes have been written and verified. This is what
  makes a create request supply the full bytes before it can widen visibility; see
  <a href="#resource-visibility-upgrades">§ 3.5 Resource visibility upgrades</a>.</p>
@@ -1720,7 +1724,7 @@ undefined <var>origins</var>, return "<code>*</code>", a <a data-link-type="dfn"
      <li data-md>
       <p>Let <var>list</var> be « ».</p>
      <li data-md>
-      <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate②">For each</a> <var>candidate</var> of <var>origins</var> (a single <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string③">string</a> is treated as a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list①⑦">list</a> of
+      <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate②">For each</a> <var>candidate</var> of <var>origins</var> (a single <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string④">string</a> is treated as a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list①⑦">list</a> of
  one):</p>
       <ol>
        <li data-md>
@@ -1742,7 +1746,7 @@ first created, so every later <a data-link-type="dfn" href="https://infra.spec.w
    <p>When the <code class="idl"><a data-link-type="idl" href="https://fs.spec.whatwg.org/#filesystemwritablefilestream" id="ref-for-filesystemwritablefilestream①">FileSystemWritableFileStream</a></code> obtained by calling
 <code class="idl"><a data-link-type="idl" href="https://fs.spec.whatwg.org/#dom-filesystemfilehandle-createwritable" id="ref-for-dom-filesystemfilehandle-createwritable②">createWritable()</a></code> on a handle whose <a data-link-type="dfn" href="https://fs.spec.whatwg.org/#filesystemhandle-locator" id="ref-for-filesystemhandle-locator②">locator</a>
 addresses the <a data-link-type="dfn" href="#cross-origin-storage-file-system" id="ref-for-cross-origin-storage-file-system③">Cross-Origin Storage file system</a> is closed <a data-link-type="biblio" href="#biblio-fs" title="File System Standard">[FS]</a>, the user agent must run the
-<a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑥">verify and store</a> steps below, given that handle, before that closing operation’s promise is
+<a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑦">verify and store</a> steps below, given that handle, before that closing operation’s promise is
 fulfilled.</p>
    <p class="note" role="note"><span class="marker">Note:</span> This applies regardless of how closing was triggered: an explicit
 <code class="idl"><a data-link-type="idl" href="https://streams.spec.whatwg.org/#ws-close" id="ref-for-ws-close">close()</a></code> call, or a <code class="idl"><a data-link-type="idl" href="https://streams.spec.whatwg.org/#rs-pipe-to" id="ref-for-rs-pipe-to">pipeTo()</a></code> call that reaches the end of its
@@ -1872,9 +1876,9 @@ already exists, so a caller could open a writable for a hash another origin stor
 having written nothing, and have the carried-over bytes hash to the requested value. That would give it read access with <a data-link-type="dfn" href="#cos-entry-origins" id="ref-for-cos-entry-origins①⑥">origins</a>, the <a data-link-type="dfn" href="#dfn-public-hash-list" id="ref-for-dfn-public-hash-list⑤">Public Hash List</a>, and
 <a href="#greaseing">GREASE’ing</a> never consulted: an <a href="#availability-gating">availability gating</a> bypass
 assembled out of two individually permitted operations. It is the same reasoning that makes
-<a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑦">verify and store</a> require the complete contents on every create request.</p>
+<a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑧">verify and store</a> require the complete contents on every create request.</p>
    <p class="note" role="note"><span class="marker">Note:</span> A writable closed without any write therefore holds the empty byte sequence, which will not
-hash to the requested value for any entry a caller would want, so <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑧">verify and store</a> rejects
+hash to the requested value for any entry a caller would want, so <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑨">verify and store</a> rejects
 with a "<code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#dataerror" id="ref-for-dataerror②">DataError</a></code>" <code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#idl-DOMException" id="ref-for-idl-DOMException①⓪">DOMException</a></code> as it does for any other mismatch. An implementation that
 instead reports a storage or I/O failure for that case hides a verification result behind an
 unrelated error.</p>
@@ -1890,7 +1894,7 @@ integration requires.</p>
    <div class="algorithm" data-algorithm="store a fetched resource in Cross-Origin Storage">
     
 To <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="store-a-fetched-resource-in-cross-origin-storage">store a fetched resource in Cross-Origin Storage</dfn> given a <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-response" id="ref-for-concept-response">response</a>
-<var>response</var>, a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#byte-sequence" id="ref-for-byte-sequence②">byte sequence</a> <var>bytes</var>, a <a data-link-type="dfn" href="#cos-hash" id="ref-for-cos-hash①②">COS hash</a> <var>hash</var>, "<code>*</code>", a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list②⓪">list</a> of <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string④">strings</a>,
+<var>response</var>, a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#byte-sequence" id="ref-for-byte-sequence②">byte sequence</a> <var>bytes</var>, a <a data-link-type="dfn" href="#cos-hash" id="ref-for-cos-hash①②">COS hash</a> <var>hash</var>, "<code>*</code>", a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list②⓪">list</a> of <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string⑤">strings</a>,
 or null <var>origins</var>, and an <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#environment-settings-object" id="ref-for-environment-settings-object③">environment settings object</a> <var>settings</var>:
 
 
@@ -1964,10 +1968,10 @@ or null <var>origins</var>, and an <a data-link-type="dfn" href="https://html.sp
          <li data-md>
           <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#map-set" id="ref-for-map-set①">Set</a> the <a data-link-type="dfn" href="#cos-registry" id="ref-for-cos-registry①③">COS registry</a>[<var>hash</var>] to <var>entry</var>.</p>
         </ol>
-        <p class="note" role="note"><span class="marker">Note:</span> As in <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store⑨">verify and store</a>, the entry is created only once <var>bytes</var> has been verified
+        <p class="note" role="note"><span class="marker">Note:</span> As in <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①⓪">verify and store</a>, the entry is created only once <var>bytes</var> has been verified
   against <var>hash</var>, which the integration’s <code class="idl"><a data-link-type="idl" href="https://fetch.spec.whatwg.org/#dom-request-integrity" id="ref-for-dom-request-integrity">integrity</a></code> check has already done. A
   <code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragemanager-getfilehandle" id="ref-for-dom-crossoriginstoragemanager-getfilehandle①④">getFileHandle()</a></code> writer for the same hash that is still in
-  flight is unaffected: it holds no registry state, and its own <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①⓪">verify and store</a> settles
+  flight is unaffected: it holds no registry state, and its own <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①①">verify and store</a> settles
   normally, finding this entry and adding its origin and sharing records to it.</p>
        <li data-md>
         <p>Run <a data-link-type="dfn" href="#add-a-cos-sharing-record" id="ref-for-add-a-cos-sharing-record①">add a COS sharing record</a> given <var>entry</var>’s <a data-link-type="dfn" href="#cos-entry-storing-origins" id="ref-for-cos-entry-storing-origins①①">storing origins</a>, <var>origin</var>,
@@ -1978,7 +1982,7 @@ or null <var>origins</var>, and an <a data-link-type="dfn" href="https://html.sp
       </ol>
     </ol>
    </div>
-   <p class="note" role="note"><span class="marker">Note:</span> As with <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①①">verify and store</a>, a store always requires the complete bytes, including when an
+   <p class="note" role="note"><span class="marker">Note:</span> As with <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①②">verify and store</a>, a store always requires the complete bytes, including when an
 entry for the hash already exists, so it reveals nothing about prior presence. The integration’s lookup
 before its network fetch is a read, subject to <a href="#availability-gating">availability gating</a> and to
 the probing considerations in <a href="#cross-site-probing">§ 8.2 Cross-site probing</a>.</p>
@@ -2028,7 +2032,7 @@ To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="upgrade-resour
         <p>If the result of running <a data-link-type="dfn" href="#add-a-cos-sharing-record" id="ref-for-add-a-cos-sharing-record②">add a COS sharing record</a> given <var>entry</var>’s <a data-link-type="dfn" href="#cos-entry-origins" id="ref-for-cos-entry-origins②①">origins</a>,
   <var>candidateOrigin</var>, <var>partition</var>, <var>firstParty</var>, and the user agent’s
   <a data-link-type="dfn" href="#maximum-origins-list-length" id="ref-for-maximum-origins-list-length②">maximum origins list length</a> is false, then <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#iteration-continue" id="ref-for-iteration-continue">continue</a>.</p>
-        <p class="note" role="note"><span class="marker">Note:</span> A <var>candidateOrigin</var> refused here is silently dropped from this upgrade, since the
+        <p class="note" role="note"><span class="marker">Note:</span> A <var>candidateOrigin</var> refused here is dropped from this upgrade without an error, since the
   write itself already succeeded. The user agent is expected to log a console warning that
   the entry’s origins list is at capacity. Once the list is at capacity, a later
   <var>candidateOrigin</var> can still widen a record it already holds, but only when <var>firstParty</var> is
@@ -2079,7 +2083,7 @@ takes their policy in <a data-link-type="dfn" href="#check-cross-origin-storage-
 go, so its global-scope writes wait for the next activation in a page of the same top-level
 site.</p>
    <h4 class="heading settled" data-level="3.5.2" id="original-storer-access"><span class="secno">3.5.2. </span><span class="content">Original storer access</span><a class="self-link" href="#original-storer-access"></a></h4>
-   <p>An <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin" id="ref-for-concept-origin①⑦">origin</a> that has successfully completed <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①②">writing</a> a <a data-link-type="dfn" href="#cos-entry" id="ref-for-cos-entry①⑥">COS entry</a> (that
+   <p>An <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin" id="ref-for-concept-origin①⑦">origin</a> that has successfully completed <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①③">writing</a> a <a data-link-type="dfn" href="#cos-entry" id="ref-for-cos-entry①⑥">COS entry</a> (that
 is, the <a data-link-type="dfn" href="#cos-sharing-record-origin" id="ref-for-cos-sharing-record-origin⑨">origin</a> of any record in the entry’s <a data-link-type="dfn" href="#cos-entry-storing-origins" id="ref-for-cos-entry-storing-origins①③">storing origins</a>) can always
 subsequently obtain a handle for it via <code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragemanager-getfilehandle" id="ref-for-dom-crossoriginstoragemanager-getfilehandle①⑤">getFileHandle()</a></code> under the
 same top-level site, independent of the entry’s <a data-link-type="dfn" href="#cos-entry-origins" id="ref-for-cos-entry-origins②⑤">origins</a> value and independent of
@@ -2138,7 +2142,7 @@ string <code class="idl"><a data-link-type="idl" href="https://fs.spec.whatwg.or
 is that hash.</p>
    <p>A <code class="idl"><a data-link-type="idl" href="https://fs.spec.whatwg.org/#filesystemfilehandle" id="ref-for-filesystemfilehandle①⓪">FileSystemFileHandle</a></code> addressing the <a data-link-type="dfn" href="#cross-origin-storage-file-system" id="ref-for-cross-origin-storage-file-system⑧">Cross-Origin Storage file system</a> has a
 <a data-link-type="dfn" href="https://fs.spec.whatwg.org/#file-system-locator" id="ref-for-file-system-locator">file system locator</a> whose <a data-link-type="dfn" href="https://fs.spec.whatwg.org/#locator-path" id="ref-for-locator-path">path</a> is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list②⑨">list</a> containing a single
-<a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string⑤">string</a>, its <a data-link-type="dfn" href="#filesystemfilehandle-cos-hash" id="ref-for-filesystemfilehandle-cos-hash④">COS hash</a>’s <a data-link-type="dfn" href="#cos-hash-value" id="ref-for-cos-hash-value⑥">value</a>, and whose
+<a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string⑥">string</a>, its <a data-link-type="dfn" href="#filesystemfilehandle-cos-hash" id="ref-for-filesystemfilehandle-cos-hash④">COS hash</a>’s <a data-link-type="dfn" href="#cos-hash-value" id="ref-for-cos-hash-value⑥">value</a>, and whose
 <a data-link-type="dfn" href="https://fs.spec.whatwg.org/#locator-root" id="ref-for-locator-root">root</a> is the <a data-link-type="dfn" href="#cross-origin-storage-file-system" id="ref-for-cross-origin-storage-file-system⑨">Cross-Origin Storage file system</a>.</p>
    <p class="note" role="note"><span class="marker">Note:</span> <a data-link-type="biblio" href="#biblio-fs" title="File System Standard">[FS]</a> defines <code class="idl"><a data-link-type="idl" href="https://fs.spec.whatwg.org/#dom-filesystemhandle-name" id="ref-for-dom-filesystemhandle-name①">name</a></code> as the last path component of the handle’s
 locator’s path, so this also settles <code class="idl"><a data-link-type="idl" href="https://fs.spec.whatwg.org/#dom-filesystemhandle-name" id="ref-for-dom-filesystemhandle-name②">name</a></code>: it is the
@@ -2222,7 +2226,7 @@ to a <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browse
 and a read-request handle stays readable without being re-gated. Re-gating on arrival would let a
 caller probe availability repeatedly by transferring the same
 handle.</p>
-   <p class="note" role="note"><span class="marker">Note:</span> A transfer moves no write authority. <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①③">verify and store</a> checks the context that closes
+   <p class="note" role="note"><span class="marker">Note:</span> A transfer moves no write authority. <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①④">verify and store</a> checks the context that closes
 the stream: that context has to be a <a data-link-type="dfn" href="#cos-eligible-context" id="ref-for-cos-eligible-context④">COS-eligible context</a>, allowed to use Cross-Origin
 Storage, and its <a data-link-type="dfn" href="#cos-scope-ceiling" id="ref-for-cos-scope-ceiling">COS scope ceiling</a> further narrows the handle’s
 <a data-link-type="dfn" href="#filesystemfilehandle-requested-origins" id="ref-for-filesystemfilehandle-requested-origins②">requested origins</a>. A handle created in a cross-site frame and written
@@ -2235,7 +2239,7 @@ call <code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragemana
    <h2 class="heading settled" data-level="5" id="storage-management"><span class="secno">5. </span><span class="content">Storage management</span><a class="self-link" href="#storage-management"></a></h2>
    <h3 class="heading settled" data-level="5.1" id="storage-limits"><span class="secno">5.1. </span><span class="content">Storage limits</span><a class="self-link" href="#storage-limits"></a></h3>
    <p>A user agent must impose a <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="cos-storage-limit">COS storage limit</dfn> on the total number of bytes an <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin" id="ref-for-concept-origin①⑨">origin</a> may contribute to the
-<a data-link-type="dfn" href="#cos-registry" id="ref-for-cos-registry①⑦">COS registry</a> through <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①④">successful writes</a>, to prevent a single origin from
+<a data-link-type="dfn" href="#cos-registry" id="ref-for-cos-registry①⑦">COS registry</a> through <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①⑤">successful writes</a>, to prevent a single origin from
 flooding the cache in an attempt to evict other origins' entries. The specific limit is
 <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#implementation-defined" id="ref-for-implementation-defined③">implementation-defined</a>.</p>
    <div class="algorithm" data-algorithm="check the COS storage limit">
@@ -2321,7 +2325,7 @@ would not even be attributable to a single caller’s mistake. The write is ther
 succeed, and only the origins beyond capacity are dropped from <a data-link-type="dfn" href="#cos-entry-origins" id="ref-for-cos-entry-origins②⑨">origins</a>, with a
 console warning. This mirrors the existing handling of a
 <a href="#resource-visibility-upgrades">permissive-to-more-restricted</a> request: an <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin" id="ref-for-concept-origin②④">origin</a> request
-that cannot be fully honored is silently capped, and the write that carried it still
+that cannot be fully honored is capped without an error, and the write that carried it still
 succeeds. Consistent with <a href="#availability-gating">§ 8.4 Availability gating</a> elsewhere in this specification, a
 caller has no reliable way to confirm after the fact whether its requested <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin" id="ref-for-concept-origin②⑤">origin</a> was
 actually added: a subsequent <code class="idl"><a data-link-type="idl" href="#dom-crossoriginstoragemanager-getfilehandle" id="ref-for-dom-crossoriginstoragemanager-getfilehandle①⑧">getFileHandle()</a></code> call as that
@@ -2632,7 +2636,7 @@ create the calling <a data-link-type="dfn" href="https://html.spec.whatwg.org/mu
 <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#document" id="ref-for-document①⑥">Document</a></code> that created it, directly or through other workers (see
 <a data-link-type="dfn" href="#obtain-the-cos-scope-ceiling" id="ref-for-obtain-the-cos-scope-ceiling②">obtain the COS scope ceiling</a>). A handle written through in another context, after
 <a href="#transferring-handles">a transfer</a>, is bound by that context’s ceiling as well (see
-<a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①⑤">verify and store</a>).</p>
+<a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①⑥">verify and store</a>).</p>
     <li data-md>
      <p>For a host integration, it is the <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-response" id="ref-for-concept-response⑥">response</a> of the fetched resource whose bytes are stored
 (see <a data-link-type="dfn" href="#store-a-fetched-resource-in-cross-origin-storage" id="ref-for-store-a-fetched-resource-in-cross-origin-storage">store a fetched resource in Cross-Origin Storage</a>). This is the resource’s server, which
@@ -2836,7 +2840,7 @@ lookups in a loop just as readily.</p>
    <h3 class="heading settled" data-level="8.3" id="in-progress-writes"><span class="secno">8.3. </span><span class="content">In-progress writes</span><a class="self-link" href="#in-progress-writes"></a></h3>
    <p>A write that has been requested but not completed must be indistinguishable, to every origin, from
 a hash that was never written at all. This specification achieves that structurally: a
-<a data-link-type="dfn" href="#cos-entry" id="ref-for-cos-entry③②">COS entry</a> is added to the <a data-link-type="dfn" href="#cos-registry" id="ref-for-cos-registry②②">COS registry</a> only by <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①⑥">verify and store</a> or
+<a data-link-type="dfn" href="#cos-entry" id="ref-for-cos-entry③②">COS entry</a> is added to the <a data-link-type="dfn" href="#cos-registry" id="ref-for-cos-registry②②">COS registry</a> only by <a data-link-type="dfn" href="#verify-and-store" id="ref-for-verify-and-store①⑦">verify and store</a> or
 <a data-link-type="dfn" href="#store-a-fetched-resource-in-cross-origin-storage" id="ref-for-store-a-fetched-resource-in-cross-origin-storage②">store a fetched resource in Cross-Origin Storage</a>, in both cases only after the complete bytes
 have been verified against the hash. <a data-link-type="dfn" href="#complete-a-create-request" id="ref-for-complete-a-create-request⑧">complete a create request</a> neither reads nor writes the registry. There is
 consequently no placeholder state for a read to observe, and no branch on the read path that could
@@ -2913,7 +2917,8 @@ write exposes at the moment they make it, through a console warning or its devel
 worth a message include:</p>
    <ul>
     <li data-md>
-     <p>a write requesting "<code>*</code>" for a hash that is not <a data-link-type="dfn" href="#on-the-phl" id="ref-for-on-the-phl①⑧">on the PHL</a>, which stays same-site (see
+     <p>a write requesting "<code>*</code>" for a hash that is not <a data-link-type="dfn" href="#on-the-phl" id="ref-for-on-the-phl①⑧">on the PHL</a>, which other sites cannot read
+through the global scope while the hash stays off the list (see
 <a data-link-type="dfn" href="#upgrade-resource-visibility" id="ref-for-upgrade-resource-visibility⑤">upgrade resource visibility</a>);</p>
     <li data-md>
      <p>an <a data-link-type="dfn" href="#cos-entry-origins" id="ref-for-cos-entry-origins④④">origins</a> <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list④⑥">list</a> that the <a data-link-type="dfn" href="#cos-scope-ceiling" id="ref-for-cos-scope-ceiling②">COS scope ceiling</a> trimmed (see
@@ -3295,7 +3300,7 @@ To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="parse-an-autom
       <li data-md>
        <p>Let <var>value</var> be the result of <a data-link-type="dfn" href="https://w3c.github.io/webdriver/#dfn-getting-properties" id="ref-for-dfn-getting-properties④">getting a property</a> named "<code>value</code>" from <var>item</var>.</p>
       <li data-md>
-       <p>If <var>algorithm</var> or <var>value</var> is not a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string⑥">string</a>, return a <a data-link-type="dfn" href="https://w3c.github.io/webdriver/#dfn-error" id="ref-for-dfn-error③">WebDriver error</a> with
+       <p>If <var>algorithm</var> or <var>value</var> is not a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string⑦">string</a>, return a <a data-link-type="dfn" href="https://w3c.github.io/webdriver/#dfn-error" id="ref-for-dfn-error③">WebDriver error</a> with
   <a data-link-type="dfn" href="https://w3c.github.io/webdriver/#dfn-error-code" id="ref-for-dfn-error-code③">WebDriver error code</a> <a data-link-type="dfn" href="https://w3c.github.io/webdriver/#dfn-invalid-argument" id="ref-for-dfn-invalid-argument③">invalid argument</a>.</p>
       <li data-md>
        <p>Let <var>hash</var> be the result of running <a data-link-type="dfn" href="#parse-an-automation-hash" id="ref-for-parse-an-automation-hash">parse an automation hash</a> given <var>algorithm</var> and
@@ -4226,7 +4231,7 @@ let dfnPanelData = {
 "0204d188": {"dfnID":"0204d188","dfnText":"size","external":true,"refSections":[{"refs":[{"id":"ref-for-list-size"}],"title":"2.2. COS entries"},{"refs":[{"id":"ref-for-list-size①"}],"title":"3.1. The getFileHandle() method"}],"url":"https://infra.spec.whatwg.org/#list-size"},
 "027e3e49": {"dfnID":"027e3e49","dfnText":"clone","external":true,"refSections":[{"refs":[{"id":"ref-for-list-clone"},{"id":"ref-for-list-clone①"}],"title":"3.3. Creating and writing files"}],"url":"https://infra.spec.whatwg.org/#list-clone"},
 "03afaf9c": {"dfnID":"03afaf9c","dfnText":"empty","external":true,"refSections":[{"refs":[{"id":"ref-for-list-empty"}],"title":"3.5.1. User activation gate"},{"refs":[{"id":"ref-for-list-empty①"},{"id":"ref-for-list-empty②"}],"title":"10.2. Automation algorithms"}],"url":"https://infra.spec.whatwg.org/#list-empty"},
-"0698d556": {"dfnID":"0698d556","dfnText":"string","external":true,"refSections":[{"refs":[{"id":"ref-for-string"},{"id":"ref-for-string①"}],"title":"2.1. Hashes"},{"refs":[{"id":"ref-for-string②"}],"title":"3.1. The getFileHandle() method"},{"refs":[{"id":"ref-for-string③"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-string④"}],"title":"3.4. Storing fetched resources"},{"refs":[{"id":"ref-for-string⑤"}],"title":"4. The Cross-Origin Storage file system"},{"refs":[{"id":"ref-for-string⑥"}],"title":"10.3.4. Add to the Public Hash List"}],"url":"https://infra.spec.whatwg.org/#string"},
+"0698d556": {"dfnID":"0698d556","dfnText":"string","external":true,"refSections":[{"refs":[{"id":"ref-for-string"},{"id":"ref-for-string①"}],"title":"2.1. Hashes"},{"refs":[{"id":"ref-for-string②"},{"id":"ref-for-string③"}],"title":"3.1. The getFileHandle() method"},{"refs":[{"id":"ref-for-string④"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-string⑤"}],"title":"3.4. Storing fetched resources"},{"refs":[{"id":"ref-for-string⑥"}],"title":"4. The Cross-Origin Storage file system"},{"refs":[{"id":"ref-for-string⑦"}],"title":"10.3.4. Add to the Public Hash List"}],"url":"https://infra.spec.whatwg.org/#string"},
 "086e3aff": {"dfnID":"086e3aff","dfnText":"origin","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-origin"},{"id":"ref-for-concept-origin①"},{"id":"ref-for-concept-origin②"},{"id":"ref-for-concept-origin③"}],"title":"2.2. COS entries"},{"refs":[{"id":"ref-for-concept-origin④"},{"id":"ref-for-concept-origin⑤"}],"title":"3. The CrossOriginStorageManager interface"},{"refs":[{"id":"ref-for-concept-origin⑥"},{"id":"ref-for-concept-origin⑦"},{"id":"ref-for-concept-origin⑧"}],"title":"3.1. The getFileHandle() method"},{"refs":[{"id":"ref-for-concept-origin⑨"},{"id":"ref-for-concept-origin①⓪"},{"id":"ref-for-concept-origin①①"}],"title":"3.2. Reading files"},{"refs":[{"id":"ref-for-concept-origin①②"}],"title":"3.2.1. Cross-site lookup budget"},{"refs":[{"id":"ref-for-concept-origin①③"},{"id":"ref-for-concept-origin①④"},{"id":"ref-for-concept-origin①⑤"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-concept-origin①⑥"}],"title":"3.5. Resource visibility upgrades"},{"refs":[{"id":"ref-for-concept-origin①⑦"}],"title":"3.5.2. Original storer access"},{"refs":[{"id":"ref-for-concept-origin①⑧"}],"title":"4. The Cross-Origin Storage file system"},{"refs":[{"id":"ref-for-concept-origin①⑨"},{"id":"ref-for-concept-origin②⓪"},{"id":"ref-for-concept-origin②①"},{"id":"ref-for-concept-origin②②"},{"id":"ref-for-concept-origin②③"},{"id":"ref-for-concept-origin②④"},{"id":"ref-for-concept-origin②⑤"}],"title":"5.1. Storage limits"},{"refs":[{"id":"ref-for-concept-origin②⑥"}],"title":"5.4. Manually added entries"},{"refs":[{"id":"ref-for-concept-origin②⑦"},{"id":"ref-for-concept-origin②⑧"}],"title":"5.5. Provenance metadata"},{"refs":[{"id":"ref-for-concept-origin②⑨"}],"title":"6. Permissions Policy integration"},{"refs":[{"id":"ref-for-concept-origin③⓪"},{"id":"ref-for-concept-origin③①"},{"id":"ref-for-concept-origin③②"},{"id":"ref-for-concept-origin③③"},{"id":"ref-for-concept-origin③④"},{"id":"ref-for-concept-origin③⑤"},{"id":"ref-for-concept-origin③⑥"},{"id":"ref-for-concept-origin③⑦"},{"id":"ref-for-concept-origin③⑧"},{"id":"ref-for-concept-origin③⑨"},{"id":"ref-for-concept-origin④⓪"},{"id":"ref-for-concept-origin④①"},{"id":"ref-for-concept-origin④②"},{"id":"ref-for-concept-origin④③"},{"id":"ref-for-concept-origin④④"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"},{"refs":[{"id":"ref-for-concept-origin④⑤"},{"id":"ref-for-concept-origin④⑥"}],"title":"10.1. Automation state"}],"url":"https://html.spec.whatwg.org/multipage/browsers.html#concept-origin"},
 "08a12aad": {"dfnID":"08a12aad","dfnText":"Response","external":true,"refSections":[{"refs":[{"id":"ref-for-response"}],"title":"9. Integration with other specifications"}],"url":"https://fetch.spec.whatwg.org/#response"},
 "09daa25c": {"dfnID":"09daa25c","dfnText":"extension commands","external":true,"refSections":[{"refs":[{"id":"ref-for-dfn-extension-commands"}],"title":"10. Automation"}],"url":"https://w3c.github.io/webdriver/#dfn-extension-commands"},
@@ -4298,7 +4303,7 @@ let dfnPanelData = {
 "7393da89": {"dfnID":"7393da89","dfnText":"same origin","external":true,"refSections":[{"refs":[{"id":"ref-for-same-origin"},{"id":"ref-for-same-origin①"},{"id":"ref-for-same-origin②"}],"title":"4.1. Transferring handles"}],"url":"https://html.spec.whatwg.org/multipage/browsers.html#same-origin"},
 "797018a7": {"dfnID":"797018a7","dfnText":"InvalidStateError","external":true,"refSections":[{"refs":[{"id":"ref-for-invalidstateerror"}],"title":"4. The Cross-Origin Storage file system"}],"url":"https://webidl.spec.whatwg.org/#invalidstateerror"},
 "7aab3a36": {"dfnID":"7aab3a36","dfnText":"decoded size","external":true,"refSections":[{"refs":[{"id":"ref-for-fetch-timing-info-decoded-body-size"}],"title":"9.1. Resource Timing"}],"url":"https://fetch.spec.whatwg.org/#fetch-timing-info-decoded-body-size"},
-"7f9469b5": {"dfnID":"7f9469b5","dfnText":"ASCII case-insensitive","external":true,"refSections":[{"refs":[{"id":"ref-for-ascii-case-insensitive"},{"id":"ref-for-ascii-case-insensitive①"}],"title":"2.1. Hashes"},{"refs":[{"id":"ref-for-ascii-case-insensitive②"},{"id":"ref-for-ascii-case-insensitive③"}],"title":"3.1. The getFileHandle() method"}],"url":"https://infra.spec.whatwg.org/#ascii-case-insensitive"},
+"7f9469b5": {"dfnID":"7f9469b5","dfnText":"ASCII case-insensitive","external":true,"refSections":[{"refs":[{"id":"ref-for-ascii-case-insensitive"},{"id":"ref-for-ascii-case-insensitive①"}],"title":"2.1. Hashes"},{"refs":[{"id":"ref-for-ascii-case-insensitive②"}],"title":"3.1. The getFileHandle() method"}],"url":"https://infra.spec.whatwg.org/#ascii-case-insensitive"},
 "80f5eafb": {"dfnID":"80f5eafb","dfnText":"body info","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-response-body-info"}],"title":"9.1. Resource Timing"}],"url":"https://fetch.spec.whatwg.org/#concept-response-body-info"},
 "8219d486": {"dfnID":"8219d486","dfnText":"starting a new parallel queue","external":true,"refSections":[{"refs":[{"id":"ref-for-starting-a-new-parallel-queue"}],"title":"2.2. COS entries"}],"url":"https://html.spec.whatwg.org/multipage/infrastructure.html#starting-a-new-parallel-queue"},
 "82c23298": {"dfnID":"82c23298","dfnText":"remote end steps","external":true,"refSections":[{"refs":[{"id":"ref-for-dfn-remote-end-steps"}],"title":"10.3.1. Reset Cross-Origin Storage"},{"refs":[{"id":"ref-for-dfn-remote-end-steps①"}],"title":"10.3.2. Set Cross-Origin Storage limits"},{"refs":[{"id":"ref-for-dfn-remote-end-steps②"}],"title":"10.3.3. End Cross-Origin Storage windows"},{"refs":[{"id":"ref-for-dfn-remote-end-steps③"}],"title":"10.3.4. Add to the Public Hash List"},{"refs":[{"id":"ref-for-dfn-remote-end-steps④"}],"title":"10.4.2. The crossOriginStorage.reset command"},{"refs":[{"id":"ref-for-dfn-remote-end-steps⑤"}],"title":"10.4.3. The crossOriginStorage.setLimits command"},{"refs":[{"id":"ref-for-dfn-remote-end-steps⑥"}],"title":"10.4.4. The crossOriginStorage.endWindows command"},{"refs":[{"id":"ref-for-dfn-remote-end-steps⑦"}],"title":"10.4.5. The crossOriginStorage.addToPublicHashList command"}],"url":"https://w3c.github.io/webdriver/#dfn-remote-end-steps"},
@@ -4482,7 +4487,7 @@ let dfnPanelData = {
 "store-a-fetched-resource-in-cross-origin-storage": {"dfnID":"store-a-fetched-resource-in-cross-origin-storage","dfnText":"store a fetched resource in Cross-Origin Storage","external":false,"refSections":[{"refs":[{"id":"ref-for-store-a-fetched-resource-in-cross-origin-storage"},{"id":"ref-for-store-a-fetched-resource-in-cross-origin-storage①"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"},{"refs":[{"id":"ref-for-store-a-fetched-resource-in-cross-origin-storage②"}],"title":"8.3. In-progress writes"},{"refs":[{"id":"ref-for-store-a-fetched-resource-in-cross-origin-storage③"},{"id":"ref-for-store-a-fetched-resource-in-cross-origin-storage④"}],"title":"9. Integration with other specifications"}],"url":"#store-a-fetched-resource-in-cross-origin-storage"},
 "upgrade-resource-visibility": {"dfnID":"upgrade-resource-visibility","dfnText":"upgrade resource visibility","external":false,"refSections":[{"refs":[{"id":"ref-for-upgrade-resource-visibility"},{"id":"ref-for-upgrade-resource-visibility①"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-upgrade-resource-visibility②"}],"title":"3.4. Storing fetched resources"},{"refs":[{"id":"ref-for-upgrade-resource-visibility③"}],"title":"5.1. Storage limits"},{"refs":[{"id":"ref-for-upgrade-resource-visibility④"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"},{"refs":[{"id":"ref-for-upgrade-resource-visibility⑤"}],"title":"8.5. Developer guidance"}],"url":"#upgrade-resource-visibility"},
 "validate-a-cos-request": {"dfnID":"validate-a-cos-request","dfnText":"validate a COS request","external":false,"refSections":[{"refs":[{"id":"ref-for-validate-a-cos-request"}],"title":"3.1. The getFileHandle() method"},{"refs":[{"id":"ref-for-validate-a-cos-request①"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-validate-a-cos-request②"}],"title":"3.4. Storing fetched resources"},{"refs":[{"id":"ref-for-validate-a-cos-request③"},{"id":"ref-for-validate-a-cos-request④"}],"title":"5.1. Storage limits"},{"refs":[{"id":"ref-for-validate-a-cos-request⑤"}],"title":"10.2. Automation algorithms"}],"url":"#validate-a-cos-request"},
-"verify-and-store": {"dfnID":"verify-and-store","dfnText":"verify and store","external":false,"refSections":[{"refs":[{"id":"ref-for-verify-and-store"},{"id":"ref-for-verify-and-store①"}],"title":"2.2. COS entries"},{"refs":[{"id":"ref-for-verify-and-store②"},{"id":"ref-for-verify-and-store③"},{"id":"ref-for-verify-and-store④"},{"id":"ref-for-verify-and-store⑤"},{"id":"ref-for-verify-and-store⑥"},{"id":"ref-for-verify-and-store⑦"},{"id":"ref-for-verify-and-store⑧"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-verify-and-store⑨"},{"id":"ref-for-verify-and-store①⓪"},{"id":"ref-for-verify-and-store①①"}],"title":"3.4. Storing fetched resources"},{"refs":[{"id":"ref-for-verify-and-store①②"}],"title":"3.5.2. Original storer access"},{"refs":[{"id":"ref-for-verify-and-store①③"}],"title":"4.1. Transferring handles"},{"refs":[{"id":"ref-for-verify-and-store①④"}],"title":"5.1. Storage limits"},{"refs":[{"id":"ref-for-verify-and-store①⑤"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"},{"refs":[{"id":"ref-for-verify-and-store①⑥"}],"title":"8.3. In-progress writes"}],"url":"#verify-and-store"},
+"verify-and-store": {"dfnID":"verify-and-store","dfnText":"verify and store","external":false,"refSections":[{"refs":[{"id":"ref-for-verify-and-store"},{"id":"ref-for-verify-and-store①"}],"title":"2.2. COS entries"},{"refs":[{"id":"ref-for-verify-and-store②"}],"title":"3.1. The getFileHandle() method"},{"refs":[{"id":"ref-for-verify-and-store③"},{"id":"ref-for-verify-and-store④"},{"id":"ref-for-verify-and-store⑤"},{"id":"ref-for-verify-and-store⑥"},{"id":"ref-for-verify-and-store⑦"},{"id":"ref-for-verify-and-store⑧"},{"id":"ref-for-verify-and-store⑨"}],"title":"3.3. Creating and writing files"},{"refs":[{"id":"ref-for-verify-and-store①⓪"},{"id":"ref-for-verify-and-store①①"},{"id":"ref-for-verify-and-store①②"}],"title":"3.4. Storing fetched resources"},{"refs":[{"id":"ref-for-verify-and-store①③"}],"title":"3.5.2. Original storer access"},{"refs":[{"id":"ref-for-verify-and-store①④"}],"title":"4.1. Transferring handles"},{"refs":[{"id":"ref-for-verify-and-store①⑤"}],"title":"5.1. Storage limits"},{"refs":[{"id":"ref-for-verify-and-store①⑥"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"},{"refs":[{"id":"ref-for-verify-and-store①⑦"}],"title":"8.3. In-progress writes"}],"url":"#verify-and-store"},
 "workerglobalscope-cos-scope-ceiling": {"dfnID":"workerglobalscope-cos-scope-ceiling","dfnText":"COS scope ceiling","external":false,"refSections":[{"refs":[{"id":"ref-for-workerglobalscope-cos-scope-ceiling"},{"id":"ref-for-workerglobalscope-cos-scope-ceiling①"}],"title":"7. The Cross-Origin-Storage-Allow-Origin header"}],"url":"#workerglobalscope-cos-scope-ceiling"},
 };
 
