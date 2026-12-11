@@ -212,7 +212,7 @@ Web fonts (especially large icon fonts, emoji fonts, and fonts with extensive Un
 
 The **COS** API will be available through the `navigator.crossOriginStorage` interface. Files will be stored and retrieved based on their hashes, ensuring that each file is uniquely identified.
 
-Who may read an entry depends on how it was shared. An entry is always available to the origins that stored it and to their same-site origins, which is the default. A write can widen that to a list of named origins, or to every origin (`'*'`). A listed origin also brings its same-site origins along, so naming `https://a.example` covers `https://www.a.example` too. Same-site and list sharing work for any file. Sharing with every origin carries more conditions: an origin that no other scope covers only learns that the file is present if its hash is on the **Public Hash List (PHL)**, and only once the user has interacted with a page of the site that stored it. The PHL is a vendor-neutral list of resources so widespread on the web that having one of them cached reveals little about which sites the user visited. Even for a hash on the PHL, the user agent may occasionally answer such an origin as if the file were absent, a technique called [GREASE'ing](#greaseing). Every lookup that could reveal what another site stored also counts against a small [cross-site lookup budget](#cross-site-lookup-budget). [Availability gating](#availability-gating) describes the rules in full, and the [Public Hash List explainer](public-hash-list/phl-explainer.md) covers how hashes get onto the list.
+Who may read an entry depends on how it was shared. An entry is always available to the origins that stored it and to their same-site origins, which is the default. A write can widen that to a list of named origins, or to every origin (`'*'`). A listed origin also brings its same-site origins along, so naming `https://a.example` covers `https://www.a.example` too. Same-site and list sharing work for any file. Sharing with every origin carries more conditions: an origin that no other scope covers only learns that the file is present if its hash is on the **Public Hash List (PHL)**, and only once the user has interacted with a page of the top-level site it was stored under. The PHL is a vendor-neutral list of resources so widespread on the web that having one of them cached reveals little about which sites the user visited. Even for a hash on the PHL, the user agent may occasionally answer such an origin as if the file were absent, a technique called [GREASE'ing](#greaseing). Every lookup that could reveal what another site stored also counts against a small [cross-site lookup budget](#cross-site-lookup-budget). [Availability gating](#availability-gating) describes the rules in full, and the [Public Hash List explainer](public-hash-list/phl-explainer.md) covers how hashes get onto the list.
 
 #### COS entry
 
@@ -221,7 +221,7 @@ Each resource stored in COS is conceptually represented as an entry with the fol
 - **`hash`**: the content identifier, consisting of an `algorithm` (a string naming a hash algorithm recognized by the [Web Crypto API](https://w3c.github.io/webcrypto/) other than `"SHA-1"`, e.g. `"SHA-256"`) and a `value` (a 64-character lowercase hex string in the case of `"SHA-256"`). Entries are keyed by hash: two files with identical bytes and the same hash algorithm are the same entry, regardless of how many origins stored them or from how many URLs they were fetched.
 - **`bytes`**: the raw file contents. The user agent verifies at write time that hashing `bytes` with `hash.algorithm` produces `hash.value`; a mismatch throws a `DataError` and stores nothing.
 - **`origins`**: the declared sharing scope, stored as two independent, additive parts: an **explicit origins list** and a **globally disclosable** flag, set by a `'*'` write. A write requests `'*'`, a list of origins (each covering its same-site origins as well), or nothing (same-site only), and the request is merged into these parts (see [Resource visibility upgrades](#resource-visibility-upgrades)). A list is capped in length and bounded by the [`Cross-Origin-Storage-Allow-Origin`](#the-cross-origin-storage-allow-origin-header) header.
-- **`storing origins`**: the origins that have successfully written this entry, each recorded with the top-level site it wrote under. It is persisted across page loads and only ever grows.
+- **`storing origins`**: the origins that have successfully written this entry, each recorded with the top-level site it wrote under. It is persisted across page loads, and only clearing a site's data removes records from it.
 
 Sharing scopes are keyed to the top-level site, the same way storage partitioning keys a frame's other storage. A storing origin's access, and the same-site default that follows from it, hold only under the top-level site of the write. An `origins` list admits the listed origins under the top-level site of the write, and a list written first-party (by a top-level page, or by a frame same-site with it) also admits them wherever they run first-party. The global scope is not keyed.
 
@@ -237,19 +237,19 @@ Sharing scopes are keyed to the top-level site, the same way storage partitionin
 > A write registers nothing until its bytes have been verified, so a hash-mismatched write leaves no trace and a write in progress is invisible to every origin, including the writer's own later lookups; see [Concurrent writes](#concurrent-writes).
 
 > [!NOTE]
-> If `hash.value` is not a valid lowercase hexadecimal string of length 64, or `hash.algorithm` is not a hash algorithm name recognized by the [Web Crypto API](https://w3c.github.io/webcrypto/), or is `"SHA-1"`, the user agent must throw a `TypeError`.
+> If `hash.algorithm` is not a hash algorithm name recognized by the [Web Crypto API](https://w3c.github.io/webcrypto/), or is `"SHA-1"`, or if `hash.value` is not a lowercase hexadecimal string of two characters per byte of that algorithm's digest (64 characters for `"SHA-256"`), the user agent must reject with a `TypeError`.
 
 > [!NOTE]
-> If the calling context's origin or its top-level origin is not an `https:` or loopback `http:` origin, for example in a sandboxed frame, a `data:` worker, a `file:` page, or an extension page, the user agent must throw a `SecurityError` `DOMException`.
+> If the calling context's origin or its top-level origin is not an `https:` or loopback `http:` origin, for example in a sandboxed frame, a `data:` worker, a `file:` page, or an extension page, the user agent must reject with a `SecurityError` `DOMException`. This check comes first, followed by the Permissions Policy check and then the validation of `hash` and `origins`.
 
 > [!NOTE]
-> If the [Permissions Policy](https://www.w3.org/TR/permissions-policy/) for the current context does not allow Cross-Origin Storage, the user agent must throw a `NotAllowedError` `DOMException`.
+> If the [Permissions Policy](https://www.w3.org/TR/permissions-policy/) for the current context does not allow Cross-Origin Storage, the user agent must reject with a `NotAllowedError` `DOMException`.
 
 > [!NOTE]
-> If `origins` is a list longer than an implementation-defined maximum length, the user agent must throw a `TypeError`; see [Cross-site probing](#cross-site-probing) for why.
+> If `origins` is a list longer than an implementation-defined maximum length, the user agent must reject with a `TypeError`; see [Cross-site probing](#cross-site-probing) for why.
 
 > [!NOTE]
-> Each entry in an `origins` list must be an `https:` origin or a loopback `http:` origin such as `http://localhost`, which are the only origins that can call the API. For any other entry, such as `http://a.example`, `wss://a.example`, or `chrome-extension://…`, the user agent must throw a `TypeError`.
+> Each entry in an `origins` list must be an `https:` origin or a loopback `http:` origin such as `http://localhost`, which are the only origins that can call the API. For any other entry, such as `http://a.example`, `wss://a.example`, or `chrome-extension://…`, the user agent must reject with a `TypeError`.
 
 > [!NOTE]
 > If storing the file would cause the requesting origin to exceed its implementation-defined storage limit, the user agent must reject the closing operation's promise with a `QuotaExceededError` and should log a warning to the console. Each origin can only store a limited amount of data in COS, which prevents any one site from flooding the cache in an attempt to evict other sites' resources; see [Storage and write limits](#storage-and-write-limits).
@@ -407,10 +407,10 @@ await navigator.crossOriginStorage.getFileHandle(hash, {
 
 The visibility of a resource in COS can be upgraded but never downgraded:
 
-- **Adding access**: any site that supplies the full bytes can widen an entry's scope with another `create: true` request. A `'*'` write sets the global scope, once the user has interacted with a page of the writing site (see [User activation gate](#user-activation-gate)), and a list write merges its origins into the existing list; origins that already had access keep it. Requiring the full bytes keeps a write from revealing whether the entry already existed.
+- **Adding access**: any site that supplies the full bytes can widen an entry's scope with another `create: true` request. A `'*'` write sets the global scope, once the user has interacted with a page of the top-level site it was written under (see [User activation gate](#user-activation-gate)), and a list write merges its origins into the existing list; origins that already had access keep it. Requiring the full bytes keeps a write from revealing whether the entry already existed.
 - **No removal**: a write never removes access. If origin A stores a file restricted to `['https://a.example']` and origin B later writes the same hash with `'*'`, the entry becomes globally disclosable and keeps its list, so `https://a.example` still reads it without the hash being on the PHL. A narrower request only adds its origins to the list, and the user agent should log a console warning that the write cannot restrict the resource.
 - **Origins list capacity**: the [maximum list length](#storing-files) also caps the merged list. Once separate writes have filled it, later writes still succeed, the excess origins are dropped, and the user agent should log a console warning.
-- **Global scope without the PHL**: a `'*'` write for a hash that is not on the [PHL](public-hash-list/phl-explainer.md) still succeeds, but other sites can't read the file through the global scope. The user agent should tell the developer so, through a console warning or its developer tools, since nothing in the call's result shows it:
+- **Global scope without the PHL**: a `'*'` write for a hash that is not on the [PHL](public-hash-list/phl-explainer.md) still succeeds, but other sites can't read the file through the global scope while the hash is off the list. The user agent should tell the developer so, through a console warning or its developer tools, since nothing in the call's result shows it:
 
   > ⚠️ Cross-Origin Storage: `origins: '*'` was requested for a hash that is not on the Public Hash List. The entry is readable only by same-site origins and any origins on its list.
 
@@ -498,7 +498,7 @@ A `FileSystemFileHandle` is serializable, so a handle for a COS entry can be pas
 
 - **Same-origin only.** Deserializing a COS handle in a context whose origin differs from the one that obtained it throws a `DataCloneError`. A readable handle cleared [availability gating](#availability-gating) for *the origin that asked*; passing it to another origin would hand over the bytes without `origins`, the Public Hash List, or [GREASE'ing](#greaseing) ever being evaluated for that origin. Transferring between a page and its own worker, or between same-origin documents, works normally.
 - **Readability travels with the handle.** A handle from a `create: true` request that has not been written through is still not readable after being transferred: `getFile()` keeps rejecting until that handle's own write completes. Conversely, a handle from a successful read stays readable without being re-checked, so transferring a handle can't be used to re-roll GREASE'ing or otherwise re-probe availability.
-- **Writes are checked where they finish.** The context that closes the writable has to be allowed to use COS itself, so a service worker or a frame whose Permissions Policy blocks COS gets a `NotAllowedError` from `close()`. Its `Cross-Origin-Storage-Allow-Origin` header also applies, so an `origins` list keeps only the origins that both the creating and the writing context authorize.
+- **Writes are checked where they finish.** The context that closes the writable has to be allowed to use COS itself. A context whose origin or top-level origin is not `https:` or loopback `http:` gets a `SecurityError` from `close()`, and a service worker or a frame whose Permissions Policy blocks COS gets a `NotAllowedError`. Its `Cross-Origin-Storage-Allow-Origin` header also applies, so an `origins` list keeps only the origins that both the creating and the writing context authorize.
 
 ```js
 // Same-origin: fine. The worker gets a handle it can read from.
@@ -751,7 +751,7 @@ Two questions are specific to this integration and need answers in the [Fetch St
 #### Processing flow common to all four integrations
 
 1. The user agent looks the `integrity` hash up in COS. If the requesting origin may read the entry (see [Availability gating](#availability-gating)), the resource is served from COS and no network request is made.
-2. Otherwise, the resource is fetched as usual. If it matches the `integrity` hash, the user agent stores it in COS with the declared scope; if not, it fails per existing `integrity` behavior and nothing is stored.
+2. Otherwise, the resource is fetched as usual. If it matches the `integrity` hash, the user agent stores it in COS with the declared scope; if not, it fails per existing `integrity` behavior and nothing is stored. The store is also skipped, without an error, when the context can't use COS, when Permissions Policy blocks it, when the declared scope is invalid, or when the storage limit or the write limit refuses it.
 
 A lookup that doesn't succeed is indistinguishable from a cache miss, exactly as `getFileHandle()`'s `NotFoundError` is.
 
@@ -780,7 +780,7 @@ A hit is already observable through timing and through the absence of a request 
 
 The current hashing algorithm is [SHA-256](https://w3c.github.io/webcrypto/#alg-sha-256), implemented by the **Web Crypto API**. If hashing best practices should change, COS will reflect the [implementers' recommendation](https://w3c.github.io/webcrypto/#algorithm-recommendations-implementers) in the Web Crypto API.
 
-The hashing algorithm used is encoded in the hash object's `algorithm` field as a plain string naming a hash algorithm recognized by the [Web Crypto API](https://w3c.github.io/webcrypto/), e.g. `"SHA-256"`. This flexible design allows changing the hashing algorithm in the future. `"SHA-1"` is excluded: it is not collision resistant, and a collision would let one site's bytes answer reads made for another site's bytes under the same key. The hash string must be a valid lowercase hexadecimal string of length 64 (for SHA-256).
+The hashing algorithm used is encoded in the hash object's `algorithm` field as a plain string naming a hash algorithm recognized by the [Web Crypto API](https://w3c.github.io/webcrypto/), e.g. `"SHA-256"`. This flexible design allows changing the hashing algorithm in the future. `"SHA-1"` is excluded: it is not collision resistant, and a collision would let one site's bytes answer reads made for another site's bytes under the same key. The hash string must be lowercase hexadecimal, two characters per byte of the algorithm's digest: 64 for SHA-256, 96 for SHA-384, and 128 for SHA-512.
 
 Note that `algorithm` is typed as a plain `DOMString`, even though its value space is exactly the set of names a [`HashAlgorithmIdentifier`](https://w3c.github.io/webcrypto/#dom-hashalgorithmidentifier) accepts. `HashAlgorithmIdentifier` is `(object or DOMString)`, and the `object` branch exists so parameterized algorithms like HMAC can carry extra fields (e.g. `{name: "HMAC", hash: "SHA-256"}`). Hash algorithms take no such parameters, and `algorithm` is stored, compared, and round-tripped as part of a content-addressable key, so admitting arbitrary objects here would add no capability while complicating equality and serialization.
 
@@ -808,7 +808,8 @@ Related origins can still deduplicate downloads themselves, with Web Locks, a `B
 
 - **`name`** is the entry's hash. The File System Standard defines `name` as the last component of the handle's locator path, and a COS locator path is the hash.
 - **`getFile()`** returns a `File` whose `name` is the hash as well, the same string as the handle's `name`.
-- **`isSameEntry()`** reports whether the two handles' hashes match, since the registry holds at most one entry per hash. It rejects when the other handle belongs to a different file system, whose entries have no hash to compare.
+- **`isSameEntry()`** reports whether the two handles' hashes match, since the registry holds at most one entry per hash. It rejects with `NotAllowedError` when the other handle belongs to a different file system, whose entries have no hash to compare.
+- **`createWritable()`** rejects with `NotAllowedError` on a handle not obtained from a create request.
 - **`move()` and `remove()`** reject with `NotAllowedError`, the error `removeEntry()` uses when readwrite access is not granted. An entry is shared by every origin that stored it, so deletion is left to eviction and the user's storage controls, and a rename has nothing to act on. Neither method is standardized yet ([WICG/file-system-access#214](https://github.com/WICG/file-system-access/issues/214)).
 - **Permission queries** never return `prompt`, since handles are pre-authorized. For write access, they return `denied` on any handle not obtained from a create request, because only such a handle can call `createWritable()`. Requesting permission returns the same result.
 - **`createSyncAccessHandle()`** rejects with `InvalidStateError`, as the File System Standard specifies for any handle outside a bucket file system. This also prevents a writable file descriptor from changing an entry's bytes after verification, bytes every origin the entry is disclosed to would then read.
@@ -835,7 +836,7 @@ The Permissions Policy check applies to the calling global, following [Permissio
 - **A service worker** can never use COS. `cross-origin-storage` is not a feature that can be enabled in service workers, which is the default for every policy-controlled feature in that proposal. A service worker's registration persists, the browser starts it in response to events, often with no client open, and one running service worker serves many clients whose policies need not agree. Also see [explainers-by-googlers/workers-permissions-policy#4](https://github.com/explainers-by-googlers/workers-permissions-policy/issues/4).
 
 > [!NOTE]
-> This relies on Permissions Policy for workers as if it existed already. That proposal is an explainer, and no specification defines worker policies, the `SharedWorker` `allow` option, or the "can be enabled in service workers" boolean yet. At the time of writing, Chromium implements the shared worker part behind a flag (`PermissionsPolicyForSharedWorkers`), and no browser ships it. A browser that does not implement it ignores the `allow` option and checks the policies of a shared worker's owning documents in its place.
+> This relies on Permissions Policy for workers as if it existed already. That proposal is an explainer, and no specification defines worker policies, the `SharedWorker` `allow` option, or the "can be enabled in service workers" boolean yet. At the time of writing, Chromium implements the shared worker part behind a flag (`PermissionsPolicyForSharedWorkers`), and no browser ships it. How a browser that does not implement it treats a shared worker is not yet defined.
 
 ### Eviction
 
@@ -850,7 +851,7 @@ When the user clears site data, all usage information associated with the origin
 A derived artifact is data the browser computes from a file and keeps for reuse, such as a compiled WebAssembly module, a GPU pipeline, or a compiled WebNN graph. Browsers cache these per top-level site, so a file shared through COS is still compiled again on every site. Sharing derived artifacts across sites saves that compile time, which can reach seconds for large shaders and models.
 
 - The browser keys an artifact on its **sources** (the COS entries the page read), its **page-chosen inputs** (such as compile options, override constants, or a WebNN graph's structure), and private browser and device properties. Pages can't read the key or the artifact.
-- An artifact made only from sources is reused across sites freely. The first cross-site reuse of one with page-chosen inputs is charged to the [cross-site lookup budget](#cross-site-lookup-budget), see [Derived artifact timing](#derived-artifact-timing). The browser then records the reusing site as a producer, so its later reuses of that artifact are free.
+- An artifact made only from sources is reused across sites freely, once the page has itself read every source from COS. The first cross-site reuse of one with page-chosen inputs is charged to the [cross-site lookup budget](#cross-site-lookup-budget), see [Derived artifact timing](#derived-artifact-timing). The browser then records the reusing site as a producer, so its later reuses of that artifact are free.
 - The artifact can't depend on how the producing page ran, and must come from a component that site content can't alter, such as the GPU process.
 
 WebAssembly needs no new API: a module compiled from a COS `File` has that entry as its source.
@@ -971,9 +972,9 @@ The browser stores only the declared origins the header also names. Suppose scri
 | `https://calculate.example` | `*`, absent, or malformed | Empty, so the write falls back to same-site |
 | `https://www.calculate.example` | `https://calculate.example` | Empty, because the header must name the exact origin |
 
-The header lists origins separated by commas, each of which must be an `https:` origin or a loopback `http:` origin. A header with any other value, including `*`, authorizes nothing, exactly as an absent one does. The declared list is intersected with the origins the header names. Unnamed origins are dropped, and if no cross-origin recipient remains, the write still succeeds with the same-site default. The check applies per writer, so a later writer can add only origins its own response authorizes and cannot change an earlier writer's scope.
+The header lists origins separated by commas, each of which must be an `https:` origin or a loopback `http:` origin. If any value in it is not such an origin, including `*`, the whole header authorizes nothing, exactly as an absent one does. The declared list is intersected with the origins the header names. Unnamed origins are dropped, and if no cross-origin recipient remains, the write still succeeds with the same-site default. The check applies per writer, so a later writer can add only origins its own response authorizes and cannot change an earlier writer's scope.
 
-Only the list form needs the header. A `'*'`-scoped resource reaches a non-storing origin only if its hash is on the [Public Hash List](#availability-gating), which a per-user secret never is, and the same-site default names no cross-origin recipient.
+Only the list form needs the header. A `'*'`-scoped resource reaches other origins through the global scope only if its hash is on the [Public Hash List](#availability-gating), which a per-user secret never is, and the same-site default names no cross-origin recipient.
 
 Hosts that cannot set response headers, such as GitHub Pages, can send the header from a service worker, because the browser reads it from whatever response the service worker provides. [cos-serviceworker](https://github.com/tomayac/cos-serviceworker) does this.
 
@@ -1059,7 +1060,7 @@ At 8 one-bit lookups per window, a tracker needs at least four windows, and the 
 
 #### User activation gate
 
-A `'*'` write takes effect for other sites only after the user interacts with a page of the writing site, in the same visit or a later one. The writing page uses the file right away. A page that `tracker.example` opens in a short-lived popup or a reload chain therefore never makes its files visible. Same-site and listed origins read the file immediately. A dedicated worker counts its page's interaction.
+A `'*'` write takes effect for other sites only after the user interacts with a page of the top-level site it was written under, in the same visit or a later one. The writing page uses the file right away. A page that `tracker.example` opens in a short-lived popup or a reload chain therefore never makes its files visible. Same-site and listed origins read the file immediately. A dedicated worker counts its page's interaction. A shared worker's `'*'` writes wait for the next interaction with a page of that top-level site.
 
 #### Sharing keyed to the top-level site
 
@@ -1114,7 +1115,7 @@ The rows are keyed by how the requesting origin qualifies (see [Availability gat
 | Storing origin | — | — | No | Success |
 | Same-site of a storing origin | — | — | No | Success |
 | On an `origins` list written under this top-level site, or same-site with a listed origin | — | — | No | Success |
-| On a first-party `origins` list written under another top-level site | — | — | Yes | Success |
+| On a first-party `origins` list written under another top-level site, read in a first-party context | — | — | Yes | Success |
 | Global scope only (`origins: '*'`) | Yes | No | Yes | Success |
 | Global scope only (`origins: '*'`) | Yes | Yes | Yes | `NotFoundError` |
 | Global scope only (`origins: '*'`) | No | — | Yes | `NotFoundError` |
@@ -1132,16 +1133,16 @@ A hash whose only write is still in flight falls under the last row: it has no e
 | Condition | Written with | Response |
 | -- | -- | -- |
 | The calling context's origin or top-level origin is not an `https:` or loopback `http:` origin | Any | `SecurityError` |
+| Permissions Policy blocks COS | Any | `NotAllowedError` |
 | `hash.value` or `hash.algorithm` is malformed | Any | `TypeError` |
 | `origins` is a list longer than the implementation-defined maximum length | Any | `TypeError` |
 | An `origins` entry is not an `https:` origin or a loopback `http:` origin | List | `TypeError` |
-| Permissions Policy blocks COS | Any | `NotAllowedError` |
 | Valid hash, declared hash matches computed hash | Any | Success |
 | Valid hash, declared hash matches computed hash, but exceeds the requesting origin's storage limit or the top-level site's write limit | Any | `QuotaExceededError` |
 | Valid hash, declared hash does not match computed hash | Any | `DataError` |
-| The hash is not on the PHL | `'*'` | Success (no global scope for other sites; console warning) |
+| The hash is not on the PHL | `'*'` | Success (other sites can't read it through the global scope while the hash is off the PHL; console warning) |
 | The writing page has no user activation yet | `'*'` | Success (global scope applies after the next user interaction) |
-| Merging `origins` into an existing list-scoped entry would exceed the implementation-defined maximum length | List | Success (excess origins silently dropped) |
+| Merging `origins` into an existing list-scoped entry would exceed the implementation-defined maximum length | List | Success (excess origins dropped; console warning) |
 | A listed origin is not permitted by the writer's `Cross-Origin-Storage-Allow-Origin` header | List | Success (unauthorized origins dropped; falls back to same-site if none remain) |
 
 ##### Transfer path
@@ -1150,6 +1151,7 @@ A hash whose only write is still in flight falls under the last row: it has no e
 | -- | -- |
 | Deserializing a handle in a context same-origin with the one that obtained it | Success, preserving whether it was readable |
 | Deserializing a handle in any other origin | `DataCloneError` |
+| Closing a writable from a transferred handle in a context whose origin or top-level origin is not an `https:` or loopback `http:` origin | `SecurityError` on `close()` |
 | Closing a writable from a transferred handle in a context where Permissions Policy blocks COS, such as a service worker | `NotAllowedError` on `close()` |
 | Closing a writable from a transferred handle in a context whose `Cross-Origin-Storage-Allow-Origin` header authorizes fewer origins | Success (origins that both contexts' headers do not authorize are dropped) |
 

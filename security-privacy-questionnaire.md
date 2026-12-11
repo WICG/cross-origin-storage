@@ -20,7 +20,7 @@ As a further mitigation, user agents are expected to implement an availability g
 
 User agents may additionally apply **GREASE'ing** ([Generate Random Extensions And Sustain Extensibility](https://tools.ietf.org/html/draft-ietf-tls-grease)) to `'*'`-scoped resources: occasionally returning a `NotFoundError` `DOMException` even when a file's hash is on the PHL, introducing noise that makes probing unreliable. It never applies to storing origins, listed origins, or the same-site origins of either. This technique is used similarly in [UA Client Hints](https://wicg.github.io/ua-client-hints/#grease). User agents must not GREASE responses for very large files (such as gigabyte-scale AI model weights) where a spurious false negative would force the caller to perform a full re-download, imposing a significant bandwidth cost on the user.
 
-Every lookup that could reveal what another site stored, hit or miss, counts against a small [cross-site lookup budget](README.md#cross-site-lookup-budget) per top-level site, and a write shared with every origin takes effect for other sites only after the user interacts with the writing site (see [User activation gate](README.md#user-activation-gate)).
+Every lookup that could reveal what another site stored, hit or miss, counts against a small [cross-site lookup budget](README.md#cross-site-lookup-budget) per top-level site, and a write shared with every origin takes effect for other sites only after the user interacts with a page of the top-level site it was written under (see [User activation gate](README.md#user-activation-gate)).
 
 ## 04. How do the features in your specification deal with sensitive information?
 

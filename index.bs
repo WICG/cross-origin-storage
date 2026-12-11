@@ -130,7 +130,8 @@ A <dfn export>COS hash</dfn> is a [=struct=] with the following [=struct/items=]
    example "`SHA-256`".
 : <dfn for="COS hash">value</dfn>
 :: A [=string=] that is a lowercase hexadecimal encoding of a digest produced by
-   [=COS hash/algorithm=]. For "`SHA-256`", this is 64 characters long.
+   [=COS hash/algorithm=], two characters per byte of the digest. For "`SHA-256`", this is 64
+   characters long.
 
 The {{CrossOriginStorageGetFileHandleHash/algorithm}} dictionary member is typed as a plain
 `DOMString`, even though its value space is exactly the set of names accepted by [[WEBCRYPTO]]'s
@@ -452,14 +453,16 @@ and a {{CrossOriginStorageGetFileHandleOptions}} |options|, return null or a {{T
    Note: SHA-1 is not collision resistant. Since a [=COS entry=] is keyed by its
    [=COS hash=] alone, a SHA-1 collision would let one origin's bytes answer reads that another
    origin made for different bytes with the same digest.
-1. If |hash|["{{CrossOriginStorageGetFileHandleHash/value}}"] does not match the regular
-   expression `/^[0-9a-f]{64}$/` when
-   |hash|["{{CrossOriginStorageGetFileHandleHash/algorithm}}"] is an [=ASCII case-insensitive=]
-   match for "`SHA-256`", return a new {{TypeError}}.
+1. Let |length| be twice the length, in bytes, of the digest that the algorithm named by
+   |hash|["{{CrossOriginStorageGetFileHandleHash/algorithm}}"] produces.
+1. If |hash|["{{CrossOriginStorageGetFileHandleHash/value}}"] is not a [=string=] of exactly
+   |length| characters, each in the range U+0030 (0) to U+0039 (9) or U+0061 (a) to U+0066 (f),
+   return a new {{TypeError}}.
 
-   Note: Future hash algorithms can define a different expected digest length; this
-   specification only normatively constrains "`SHA-256`", matching its use throughout the
-   examples.
+   Note: For "`SHA-256`" this is the regular expression `/^[0-9a-f]{64}$/`, and for "`SHA-384`"
+   and "`SHA-512`" it requires 96 and 128 characters. Checking every algorithm here means a
+   malformed value fails at once, before any bytes are written, and never reaches
+   [=verify and store=], where it could only fail as a mismatch.
 1. If |options|["{{CrossOriginStorageGetFileHandleOptions/origins}}"] [=map/exists=] and is
    not "`*`":
    1. Let |candidates| be |options|["{{CrossOriginStorageGetFileHandleOptions/origins}}"],
@@ -1081,7 +1084,7 @@ To <dfn>upgrade resource visibility</dfn> given a [=COS entry=] |entry|, "`*`", 
       |candidateOrigin|, |partition|, |firstParty|, and the user agent's
       [=maximum origins list length=] is false, then [=iteration/continue=].
 
-      Note: A |candidateOrigin| refused here is silently dropped from this upgrade, since the
+      Note: A |candidateOrigin| refused here is dropped from this upgrade without an error, since the
       write itself already succeeded. The user agent is expected to log a console warning that
       the entry's origins list is at capacity. Once the list is at capacity, a later
       |candidateOrigin| can still widen a record it already holds, but only when |firstParty| is
@@ -1392,7 +1395,7 @@ happen at very different points in an operation:
   succeed, and only the origins beyond capacity are dropped from [=COS entry/origins=], with a
   console warning. This mirrors the existing handling of a
   [[#resource-visibility-upgrades|permissive-to-more-restricted]] request: an [=/origin=] request
-  that cannot be fully honored is silently capped, and the write that carried it still
+  that cannot be fully honored is capped without an error, and the write that carried it still
   succeeds. Consistent with [[#availability-gating]] elsewhere in this specification, a
   caller has no reliable way to confirm after the fact whether its requested [=/origin=] was
   actually added: a subsequent {{CrossOriginStorageManager/getFileHandle()}} call as that
@@ -1965,7 +1968,8 @@ and nothing in its own telemetry will show it. The user agent is expected to tel
 write exposes at the moment they make it, through a console warning or its developer tools. Cases
 worth a message include:
 
-* a write requesting "`*`" for a hash that is not [=on the PHL=], which stays same-site (see
+* a write requesting "`*`" for a hash that is not [=on the PHL=], which other sites cannot read
+  through the global scope while the hash stays off the list (see
   [=upgrade resource visibility=]);
 * an [=COS entry/origins=] [=list=] that the [=COS scope ceiling=] trimmed (see
   [=apply a COS scope ceiling=]) or that reached the [=maximum origins list length=];
