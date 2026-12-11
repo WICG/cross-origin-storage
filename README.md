@@ -240,6 +240,9 @@ Sharing scopes are keyed to the top-level site, the same way storage partitionin
 > If `hash.value` is not a valid lowercase hexadecimal string of length 64, or `hash.algorithm` is not a hash algorithm name recognized by the [Web Crypto API](https://w3c.github.io/webcrypto/), or is `"SHA-1"`, the user agent must throw a `TypeError`.
 
 > [!NOTE]
+> If the calling context's origin or its top-level origin is not an `https:` or loopback `http:` origin, for example in a sandboxed frame, a `data:` worker, a `file:` page, or an extension page, the user agent must throw a `SecurityError` `DOMException`.
+
+> [!NOTE]
 > If the [Permissions Policy](https://www.w3.org/TR/permissions-policy/) for the current context does not allow Cross-Origin Storage, the user agent must throw a `NotAllowedError` `DOMException`.
 
 > [!NOTE]
@@ -495,6 +498,7 @@ A `FileSystemFileHandle` is serializable, so a handle for a COS entry can be pas
 
 - **Same-origin only.** Deserializing a COS handle in a context whose origin differs from the one that obtained it throws a `DataCloneError`. A readable handle cleared [availability gating](#availability-gating) for *the origin that asked*; passing it to another origin would hand over the bytes without `origins`, the Public Hash List, or [GREASE'ing](#greaseing) ever being evaluated for that origin. Transferring between a page and its own worker, or between same-origin documents, works normally.
 - **Readability travels with the handle.** A handle from a `create: true` request that has not been written through is still not readable after being transferred: `getFile()` keeps rejecting until that handle's own write completes. Conversely, a handle from a successful read stays readable without being re-checked, so transferring a handle can't be used to re-roll GREASE'ing or otherwise re-probe availability.
+- **Writes are checked where they finish.** The context that closes the writable has to be allowed to use COS itself, so a service worker or a frame whose Permissions Policy blocks COS gets a `NotAllowedError` from `close()`. Its `Cross-Origin-Storage-Allow-Origin` header also applies, so an `origins` list keeps only the origins that both the creating and the writing context authorize.
 
 ```js
 // Same-origin: fine. The worker gets a handle it can read from.
@@ -516,7 +520,7 @@ The imperative JavaScript API in the previous section covers the general case, b
 | [CSS](#css-integration) | `cross-origin-storage()` URL modifier | CSS-referenced assets such as web fonts |
 | [Fetch](#fetch-integration) | `crossOriginStorage` request option | imperative fetches of a known URL |
 
-In all four, the `integrity` hash identifies the file in COS, and the COS option expresses the same three scopes as the `origins` option of `getFileHandle()`: same-site only, a list of origins (each covering its same-site origins as well), or `*` for global availability. With `getFileHandle()` and the Fetch option, same-site is the default when the option is omitted, and an empty list requests it as well. An empty string is not a scope there: it fails to parse as an origin and throws a `TypeError`. The HTML attribute, the import attribute, and the CSS modifier can only carry text, so for them an empty value also means same-site. Each is defined in its own host specification.
+In all four, the `integrity` hash identifies the file in COS, and the COS option expresses the same three scopes as the `origins` option of `getFileHandle()`: same-site only, a list of origins (each covering its same-site origins as well), or `*` for global availability. With `getFileHandle()`, same-site is the default when `origins` is omitted, and an empty list requests it as well. An empty string is not a scope there: it fails to parse as an origin and throws a `TypeError`. The Fetch option has no `create: true`, so its presence is the opt-in, and an empty string, like an empty list, means same-site. The HTML attribute, the import attribute, and the CSS modifier can only carry text, so for them an empty value also means same-site. Each is defined in its own host specification.
 
 As with the imperative API, the list form is bounded by a response header so that injected markup cannot widen the sharing scope. Only the list form needs this header: a resource shared with every origin (`*`) or left at the same-site default (value omitted or empty) needs no `Cross-Origin-Storage-Allow-Origin` header. Whoever supplies the bytes sends the header, and for these integrations that is the server of the fetched resource, such as the origin serving a font or a library. That origin is the one entitled to decide that those particular bytes may be shared, and the referencing page can only narrow that; the embedding document's own header plays no part. The effective scope is the intersection of the declared value and what the resource's `Cross-Origin-Storage-Allow-Origin` header permits. See [The `Cross-Origin-Storage-Allow-Origin` header](#the-cross-origin-storage-allow-origin-header).
 
@@ -815,7 +819,7 @@ Related origins can still deduplicate downloads themselves, with Web Locks, a `B
 A `CrossOriginStorageManager` uses the origin of its context. For a worker, that is the origin of the worker's environment settings object, independent of its script URL:
 
 - **Workers created from a `blob:` URL** have the origin of the context that created them and share that page's COS view: each reads what the other stored, and the worker's writes count as the page's own. Revoking the `blob:` URL does not change this.
-- **Workers created from a `data:` URL** have an opaque origin, which has no stable identity to key storing origins or same-site checks on. This proposal does not yet define what `getFileHandle()` does for an opaque calling origin; the origin rule in "validate a COS request" covers only the origins a caller names in `origins`. Implementations should at minimum reject such calls promptly, so the returned promise never stays pending.
+- **Workers created from a `data:` URL** have an opaque origin, which has no stable identity to key storing origins or same-site checks on. Every `getFileHandle()` call from such a worker rejects with a `SecurityError` `DOMException`, as does every call from any other context whose origin or top-level origin is not an `https:` or loopback `http:` origin, such as a sandboxed frame, a `file:` page, or an extension page.
 - **Service workers** expose `navigator.crossOriginStorage`, but every call rejects with `NotAllowedError`; see below.
 
 The Permissions Policy check applies to the calling global, following [Permissions Policy for workers](https://github.com/explainers-by-googlers/workers-permissions-policy):
@@ -1127,6 +1131,7 @@ A hash whose only write is still in flight falls under the last row: it has no e
 
 | Condition | Written with | Response |
 | -- | -- | -- |
+| The calling context's origin or top-level origin is not an `https:` or loopback `http:` origin | Any | `SecurityError` |
 | `hash.value` or `hash.algorithm` is malformed | Any | `TypeError` |
 | `origins` is a list longer than the implementation-defined maximum length | Any | `TypeError` |
 | An `origins` entry is not an `https:` origin or a loopback `http:` origin | List | `TypeError` |
@@ -1145,6 +1150,8 @@ A hash whose only write is still in flight falls under the last row: it has no e
 | -- | -- |
 | Deserializing a handle in a context same-origin with the one that obtained it | Success, preserving whether it was readable |
 | Deserializing a handle in any other origin | `DataCloneError` |
+| Closing a writable from a transferred handle in a context where Permissions Policy blocks COS, such as a service worker | `NotAllowedError` on `close()` |
+| Closing a writable from a transferred handle in a context whose `Cross-Origin-Storage-Allow-Origin` header authorizes fewer origins | Success (origins that both contexts' headers do not authorize are dropped) |
 
 ## Stakeholder feedback / opposition
 

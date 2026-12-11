@@ -90,7 +90,7 @@ The file access operation will terminate, and any pending storage or retrieval w
 
 ## 20. Does your spec define when and how new kinds of errors should be raised?
 
-Yes. The specification defines when `getFileHandle()`, writes, and handle transfers raise `TypeError`, and `NotAllowedError`, `NotFoundError`, `DataError`, `QuotaExceededError`, and `DataCloneError` `DOMException`s.
+Yes. The specification defines when `getFileHandle()`, writes, and handle transfers raise `TypeError`, and `SecurityError`, `NotAllowedError`, `NotFoundError`, `DataError`, `QuotaExceededError`, and `DataCloneError` `DOMException`s.
 
 ## 21. Does your feature allow sites to learn about the user's use of assistive technology?
 

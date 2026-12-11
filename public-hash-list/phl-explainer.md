@@ -32,7 +32,7 @@ The [source overlap page](https://wicg.github.io/cross-origin-storage/public-has
 
 # Objective
 
-Define a vendor-neutral, openly licensed, continuously updated list of content hashes for resources so widely deployed that confirming their presence in a shared cache reveals nothing specific about a user, so that any user agent can unconditionally answer Cross-Origin Storage availability queries for those hashes, while every other resource stays gated by default.
+Define a vendor-neutral, openly licensed, continuously updated list of content hashes for resources so widely deployed that confirming their presence in a shared cache reveals nothing specific about a user, so that any user agent can disclose those hashes to origins that reach them through Cross-Origin Storage's global (`origins: '*'`) scope, while every other resource shared that way stays gated.
 
 # Background
 
@@ -46,7 +46,7 @@ COS changes this fundamentally. It makes the sharing relationship explicit: reso
 
 [**Cross-Origin Storage**](https://wicg.github.io/cross-origin-storage/) **(COS)** lets a user agent share a single cached copy of a large, content-addressed file across unrelated origins. A file is keyed by its hash, so a 50 MB Wasm resource fetched once on `site-a.example` can be reused by `site-b.example` with no second download. The current hash algorithm is **SHA-256** (matching the Web Crypto API's implementers' recommendations and COS's requirement that `hash.value` be a 64-character lowercase hex string), but COS carries the algorithm explicitly in `hash.algorithm`, a string naming a [Web Crypto API](https://w3c.github.io/webcrypto/) hash algorithm, precisely so it can migrate later; the list described here is designed to migrate with it (see *Data format*). The cross-origin win is real: `jquery-3.7.1.min.js` is served bit-for-bit identically from `ajax.googleapis.com`, `cdnjs.cloudflare.com`, `code.jquery.com`, and `ajax.aspnetcdn.com`, which is exactly the duplication COS removes. At the scale the early implementation now operates (hundreds of thousands of hashes once the k-anonymity-gated long tail described in *Scaling parameters* is included), this kind of exact duplication is common enough to be worth removing structurally, well beyond a handful of hand-picked libraries.
 
-The privacy hazard is equally real, and is the subject of the explainer's [**Availability gating**](https://wicg.github.io/cross-origin-storage/#availability-gating) and [**Cross-site probing**](https://wicg.github.io/cross-origin-storage/#cross-site-probing) sections. Because any origin can call `getFileHandle(hash)` and learn whether that hash is cached, cache presence becomes an oracle. If a hash is rare, that is, is used by only a handful of sites, a positive answer tells a probing attacker which of those sites the user has visited. This is the same class of attack the PSL was created to mitigate for cookies (so-called "supercookies"); COS needs its own structural mitigation. The explainer's answer is an **allowlist** of resources that are unconditionally eligible for cross-origin availability disclosure. Such resources are *(i)* either so widely deployed that disclosing their cache presence is uninformative about any individual or *(ii)* are part of an agreed-on set of well-known resources, like AI model weights. **This document designs that allowlist.**
+The privacy hazard is equally real, and is the subject of the explainer's [**Availability gating**](https://wicg.github.io/cross-origin-storage/#availability-gating) and [**Cross-site probing**](https://wicg.github.io/cross-origin-storage/#cross-site-probing) sections. Because any origin can call `getFileHandle(hash)` for a file shared with every origin and learn whether that hash is cached, cache presence becomes an oracle. If a hash is rare, that is, is used by only a handful of sites, a positive answer tells a probing attacker which of those sites the user has visited. This is the same class of attack the PSL was created to mitigate for cookies (so-called "supercookies"); COS needs its own structural mitigation. The explainer's answer is an **allowlist** of resources eligible for disclosure through the global scope. Same-site and list-scoped sharing never consult it, and an allowlisted hash still passes the user agent's other checks, such as the cross-site lookup budget and the user activation gate. Such resources are *(i)* either so widely deployed that disclosing their cache presence is uninformative about any individual or *(ii)* are part of an agreed-on set of well-known resources, like AI model weights. **This document designs that allowlist.**
 
 The governance and distribution precedent is the [**Public Suffix List**](https://github.com/publicsuffix/list): a community-maintained data file pulled from a single canonical URL, split into structured sections, carrying `VERSION`/`COMMIT` headers, updated continuously, used cross-vendor by browsers, CAs, and CDNs, and explicitly outside any single vendor's control. The PHL adopts that model wholesale.
 
@@ -54,7 +54,7 @@ The governance and distribution precedent is the [**Public Suffix List**](https:
 
 * **COS**: Cross-Origin Storage; content-addressed, cross-origin shared file cache.  
 * **Availability gating**: a user agent possibly suppressing the *existence* of a cached file when confirming it would be a privacy risk, regardless of whether the file is physically present.  
-* **Allowlist (PHL)**: the curated set of hashes a user agent will unconditionally disclose because they are known to be ubiquitous.  
+* **Allowlist (PHL)**: the curated set of hashes a user agent may disclose through the global scope because they are known to be ubiquitous.  
 * **GREASE'ing**: deliberately returning occasional false negatives for `origins: '*'` reads to obscure true cache state (per the explainer; named after the TLS technique).
 
 # Requirements
@@ -75,7 +75,7 @@ Any successful solution must:
 
 # Proposal
 
-We propose the **Public Hash List (PHL)**: a single, openly licensed, cross-vendor data file listing the content hashes of ubiquitous and well-known Web resources. A hash present in the PHL is *unconditionally eligible* for COS availability disclosure; every other hash stays gated by default. The PHL's sole job is to enumerate exactly those resources whose ubiquity makes disclosing their cache presence safe.
+We propose the **Public Hash List (PHL)**: a single, openly licensed, cross-vendor data file listing the content hashes of ubiquitous and well-known Web resources. A hash present in the PHL is *eligible* for COS availability disclosure through the global scope; every other globally shared hash stays gated. The PHL's sole job is to enumerate exactly those resources whose ubiquity makes disclosing their cache presence safe.
 
 The PHL is a suggested baseline for interoperability. User agents may use only a subset of the PHL, or extend global sharing beyond it to hashes that meet the same ubiquity bar, measured for the regions or languages they target.
 
@@ -275,7 +275,7 @@ The canonical data file is signed using an infrastructure key held by the WHATWG
 
 ### **Relationship to the COS specification**
 
-The PHL is a **normatively referenced companion artifact**, separate from the normative text of the COS specification itself. The COS spec defines the *interface contract* (whether a hash is on the user agent's copy of the PHL), and the PHL is the live data artifact that satisfies that contract. This mirrors the relationship between the HTML spec and the MIME type registry, or between the Fetch spec and the WHATWG URL parser: the spec defines the semantics, the companion artifact is the authoritative instance. Concretely, the COS spec will point to the canonical PHL URL and specify the retrieval and verification protocol; the PHL governance document (this document) specifies what goes into the file and why.
+The PHL is a **normatively referenced companion artifact**, separate from the normative text of the COS specification itself. The COS spec defines the *interface contract* (whether a hash is on the user agent's copy of the PHL), and the PHL is the live data artifact that satisfies that contract. This mirrors the relationship between the HTML spec and the MIME type registry, or between the Fetch spec and the WHATWG URL parser: the spec defines the semantics, the companion artifact is the authoritative instance. Concretely, the COS spec depends only on whether a hash is on the user agent's copy of the PHL; the retrieval and verification protocol, the canonical URL, and what goes into the file and why are specified here, alongside the list.
 
 # Alternatives considered
 
