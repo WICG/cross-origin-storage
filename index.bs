@@ -866,6 +866,29 @@ closed, the complete written [=byte sequence=] |bytes|, and the closing operatio
 1. Let |origin| be |settings|'s [=environment settings object/origin=].
 1. Let |partition| be the [=COS partition=] of |settings|.
 1. Let |firstParty| be true if |settings| is a [=first-party COS context=], and false otherwise.
+1. If |settings| is not a [=COS-eligible context=]:
+   1. [=Reject=] the closing operation's promise with a "{{SecurityError}}" {{DOMException}}.
+   1. Abort these steps.
+1. If the result of running [=check Cross-Origin Storage permission=] given |settings|'s
+   [=environment settings object/global object=] is false:
+   1. [=Reject=] the closing operation's promise with a "{{NotAllowedError}}" {{DOMException}}.
+   1. Abort these steps.
+
+   Note: A handle can reach |settings| from the context that created it through
+   [[#transferring-handles|a transfer]]. The context that closes the stream supplies the
+   |partition| and |firstParty| of every record this write adds, so it has to clear the same
+   gates as a caller of {{CrossOriginStorageManager/getFileHandle()}}. This also keeps a service
+   worker from writing through a handle posted to it.
+1. Let |requestedOrigins| be |handle|'s [=FileSystemFileHandle/requested origins=].
+1. If |requestedOrigins| is a [=list=], set |requestedOrigins| to the result of running
+   [=apply a COS scope ceiling=] given a [=list/clone=] of |requestedOrigins| and the result of
+   running [=obtain the COS scope ceiling=] given |settings|'s
+   [=environment settings object/global object=].
+
+   Note: [=complete a create request=] already applied the creating context's ceiling, so a
+   handle written through in the context that created it is unaffected. For a transferred
+   handle, |requestedOrigins| ends up within both contexts' ceilings: a transfer can narrow the
+   recipients, never widen them.
 1. Let |hash| be |handle|'s [=FileSystemFileHandle/COS hash=].
 1. Let |computedValue| be the lowercase hexadecimal digest of |bytes|, computed using the
    algorithm named by |hash|'s [=COS hash/algorithm=], per [[WEBCRYPTO]].
@@ -903,9 +926,8 @@ closed, the complete written [=byte sequence=] |bytes|, and the closing operatio
       records below. Their bytes hash to the same value, so storing them once is sufficient.
    1. Run [=add a COS sharing record=] given |entry|'s [=COS entry/storing origins=], |origin|,
       |partition|, |firstParty|, and null.
-   1. Run [=upgrade resource visibility=] given |entry|, |handle|'s
-      [=FileSystemFileHandle/requested origins=], |partition|, |firstParty|, and |settings|'s
-      [=environment settings object/global object=].
+   1. Run [=upgrade resource visibility=] given |entry|, |requestedOrigins|, |partition|,
+      |firstParty|, and |settings|'s [=environment settings object/global object=].
    1. Set |handle|'s [=FileSystemFileHandle/may read=] to true.
 
       Note: Only this handle becomes readable. Another handle for the same hash, obtained from a
@@ -1267,6 +1289,13 @@ Note: <a class=allow-2119 data-link-type=dfn data-link-for=FileSystemFileHandle>
 and a read-request handle stays readable without being re-gated. Re-gating on arrival would let a
 caller probe availability repeatedly by transferring the same
 handle.
+
+Note: A transfer moves no write authority. [=verify and store=] checks the context that closes
+the stream: that context has to be a [=COS-eligible context=], allowed to use Cross-Origin
+Storage, and its [=COS scope ceiling=] further narrows the handle's
+[=FileSystemFileHandle/requested origins=]. A handle created in a cross-site frame and written
+through by a first-party document of the same origin therefore adds first-party records only for
+recipients that both contexts authorized.
 
 Note: A handle cloned before its original is written through stays unreadable. Its holder can
 call {{CrossOriginStorageManager/getFileHandle()}} without
@@ -1650,7 +1679,9 @@ the [=/response=] behind the bytes being disclosed:
   script and have no originating [=/response=] of their own, it is the [=/response=] used to
   create the calling [=global object=]'s {{Document}}, or, for a worker, the one behind the
   {{Document}} that created it, directly or through other workers (see
-  [=obtain the COS scope ceiling=]).
+  [=obtain the COS scope ceiling=]). A handle written through in another context, after
+  [[#transferring-handles|a transfer]], is bound by that context's ceiling as well (see
+  [=verify and store=]).
 * For a host integration, it is the [=/response=] of the fetched resource whose bytes are stored
   (see [=store a fetched resource in Cross-Origin Storage=]). This is the resource's server, which
   need not be the server of the {{Document}} that loads it.
