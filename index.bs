@@ -910,7 +910,7 @@ closed, the complete written [=byte sequence=] |bytes|, and the closing operatio
       given |entry|, |origin|, |partition|, and |bytes|'s [=byte sequence/length=] is false:
       1. [=Queue a global task=] on the [=DOM manipulation task source=] given |settings|'s
          [=environment settings object/global object=] to [=reject=] the closing operation's
-         promise with a "{{QuotaExceededError}}" {{DOMException}}.
+         promise with a {{QuotaExceededError}}.
       1. Abort these steps.
    1. If |entry| is null:
       1. Set |entry| to a new [=COS entry=] whose [=COS entry/hash=] is |hash|,
@@ -1211,22 +1211,22 @@ can always answer: the [=COS registry=] holds at most one [=COS entry=] per [=CO
 handles address the same entry exactly when their hashes are equal.
 
 {{FileSystemHandle/isSameEntry()}} called on a {{FileSystemFileHandle}} addressing the
-[=Cross-Origin Storage file system=], with an argument that also addresses it and was obtained
-by the same [=/origin=], must return true if the two handles'
-[=FileSystemFileHandle/COS hash=] items are [=COS hash/equal=], and false otherwise.
+[=Cross-Origin Storage file system=], with an argument that also addresses it, must return true if
+the two handles' [=FileSystemFileHandle/COS hash=] items are [=COS hash/equal=], and false
+otherwise.
 
-Note: Refusing this would discard information the user agent already holds.
+Note: Refusing this would discard information the user agent already holds. Both handles were
+obtained by the calling [=/origin=]: the [=deserialization steps=] in [[#transferring-handles]]
+refuse a handle in any other origin, so no context can hold one another origin obtained.
 
 {{FileSystemHandle/isSameEntry()}} called on a {{FileSystemFileHandle}} addressing the
-[=Cross-Origin Storage file system=], with an argument the calling [=/origin=] did not obtain, or
-one addressing a file system other than the [=Cross-Origin Storage file system=], must reject with
-a "{{NotAllowedError}}" {{DOMException}}. A handle addressing another file system, such as the
+[=Cross-Origin Storage file system=], with an argument addressing a file system other than the
+[=Cross-Origin Storage file system=], must reject with a "{{NotAllowedError}}" {{DOMException}}. A handle addressing another file system, such as the
 one {{StorageManager/getDirectory()}} returns, keeps the behavior [[FS]] defines for it when called with a
 {{FileSystemFileHandle}} addressing the [=Cross-Origin Storage file system=] as its argument.
 
-Note: Returning false in that case would assert that the two handles address different entries,
-which is a claim about a handle the calling origin is not entitled to inspect. Rejecting says only
-that the comparison could not be made.
+Note: Rejecting says only that the comparison could not be made. A [=COS entry=] is identified by
+its [=COS hash=], and an entry in another file system has no such identity to compare it with.
 
 <code>move()</code> and <code>remove()</code> called on a
 {{FileSystemFileHandle}} addressing the [=Cross-Origin Storage file system=] must reject with a
@@ -1484,11 +1484,12 @@ Host specifications define which inputs are sources and which are page-chosen:
 * **WebAssembly**: a module compiled with `WebAssembly.compileStreaming()` or
   `WebAssembly.instantiateStreaming()` from a {{File}} read from Cross-Origin Storage has that
   entry as its source. Non-default compile options are page-chosen.
-* **WebGPU**: shader code read from a [=COS entry=] is a source. Other shader code,
+* **WebGPU**: shader code read from a [=COS entry=] is a source. Other shader code, entry points,
   pipeline-overridable constants, and pipeline layouts are page-chosen. See
   [gpuweb/gpuweb#11110](https://github.com/gpuweb/gpuweb/issues/11110).
 * **WebNN**: constants read from [=COS entries=] are sources. The graph structure, operator
-  options, and other constants are page-chosen. See
+  options, input shapes and data types, which byte range of an entry each constant uses, and other
+  constants are page-chosen. See
   [webmachinelearning/webnn#971](https://github.com/webmachinelearning/webnn/issues/971).
 
 WebGPU and WebNN need a host integration that carries an input's COS provenance to the compiler.
