@@ -1415,6 +1415,9 @@ delete entries or clear all Cross-Origin Storage data.
 When a user clears an origin's site data, the user agent should remove every sharing record whose
 [=COS sharing record/origin=] is that origin from every [=COS entry/storing origins=] set. If, after that removal, a [=COS entry=]'s
 [=COS entry/storing origins=] is empty, the user agent may consider that entry for deletion.
+Clearing that a site requests itself, such as through a `Clear-Site-Data` response header, does
+not remove sharing records from [=COS entry/storing origins=], so a site cannot pick the moment
+an entry leaves the cache for another site to observe.
 
 ## Derived artifacts ## {#derived-artifacts}
 

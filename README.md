@@ -844,7 +844,7 @@ Under critical storage pressure, user agents could offer a dialog that invites t
 
 User agents are further expected to provide settings UI through which users can inspect which files are stored in COS and which origins have most or least recently accessed each file. Users may then choose to delete files from COS through this UI. This UI could also let users add manually downloaded files, such as large AI models already on disk, to COS directly.
 
-When the user clears site data, all usage information associated with the origin should be removed from files in COS. If a file in COS, after the removal of usage information, is deemed unused, the user agent may delete it from COS. Clearing a site's data through the browser's own settings also resets that site's [cross-site lookup budget](#cross-site-lookup-budget) and write limit.
+When the user clears site data, all usage information associated with the origin should be removed from files in COS. If a file in COS, after the removal of usage information, is deemed unused, the user agent may delete it from COS. A `Clear-Site-Data` header removes no usage information, so a site can't time a file's removal for another site to observe. Clearing a site's data through the browser's own settings also resets that site's [cross-site lookup budget](#cross-site-lookup-budget) and write limit.
 
 ### Derived artifacts
 
