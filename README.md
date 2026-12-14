@@ -76,6 +76,7 @@ This proposal outlines the design of the **Cross-Origin Storage (COS)** API, a *
   - [Manually accessing files from a local disk](#manually-accessing-files-from-a-local-disk)
   - [Replacing the imperative API with a `fetch()` integration](#replacing-the-imperative-api-with-a-fetch-integration)
   - [Integrating cross-origin storage in the Cache API](#integrating-cross-origin-storage-in-the-cache-api)
+  - [Sharing the HTTP cache with randomized delays](#sharing-the-http-cache-with-randomized-delays)
   - [Solving the problem only for AI models](#solving-the-problem-only-for-ai-models)
 - [Security and privacy considerations](#security-and-privacy-considerations)
   - [Security considerations](#security-considerations)
@@ -923,6 +924,12 @@ The imperative API is the general surface, and the four [host integrations](#add
 ### Integrating cross-origin storage in the Cache API
 
 The Cache API is fundamentally modeled around the concepts of `Request` or URL strings, and `Response`, for example, `Cache.match()` or `Cache.put()`. In contrast, what makes COS unique is that it uses file hashes as the keys to files to avoid duplicates.
+
+### Sharing the HTTP cache with randomized delays
+
+The HTTP cache could be shared across sites again, with each cross-site cache hit delayed by about as long as the download would have taken, estimated from the resource's size and the user's recent throughput, plus random noise. A timing probe could then no longer tell a hit from a download, and the user would still save the network data for every resource, popular or not ([#95](https://github.com/WICG/cross-origin-storage/issues/95)).
+
+The delay removes the speed benefit, which the AI model use case depends on: a multi-gigabyte model would take as long to start as it does today. Deduplicating storage needs no web-exposed API, since user agents and file systems can already store identical bytes once. COS reaches less popular resources through same-site and list sharing, which work for any file, and a file written with `origins: '*'` becomes globally readable once its hash qualifies for the [Public Hash List](public-hash-list/phl-explainer.md).
 
 ### Solving the problem only for AI models
 
