@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 764" width="1380" height="764" role="img" aria-labelledby="title">
-<title id="title">How the 13 sources of the Public Hash List overlap: 498,101 distinct hashes as of 2026-12-14</title>
+<title id="title">How the 13 sources of the Public Hash List overlap: 376,849 distinct hashes as of 2026-12-21</title>
 <style>
   svg {
     --surface: #fcfcfb;
@@ -30,38 +30,38 @@
 </style>
 <rect class="background" x="0.5" y="0.5" width="1379" height="763" rx="8"/>
 <text class="heading" x="24" y="38">Public Hash List sources</text>
-<text class="count" x="1356" y="38" text-anchor="end">498,101 distinct hashes · 2026-12-14</text>
+<text class="count" x="1356" y="38" text-anchor="end">376,849 distinct hashes · 2026-12-21</text>
 <g transform="translate(0 64)">
 <g class="diagram">
-<circle cx="307.33" cy="356.44" r="277.09" style="--color: oklch(var(--shade-1) 0.15 163.5)"/>
-<circle cx="849.33" cy="337.65" r="130.67" style="--color: oklch(var(--shade-0) 0.15 191.2)"/>
-<circle cx="621.03" cy="356.44" r="83.94" style="--color: oklch(var(--shade-0) 0.15 80.4)"/>
-<circle cx="307.33" cy="61.39" r="22.88" style="--color: oklch(var(--shade-0) 0.15 301.9)"/>
-<circle cx="264.10" cy="63.01" r="20.04" style="--color: oklch(var(--shade-0) 0.15 357.3)"/>
-<circle cx="32.52" cy="356.44" r="10.16" style="--color: oklch(var(--shade-1) 0.15 274.2)"/>
-<circle cx="28.75" cy="370.40" r="8.75" style="--color: oklch(var(--shade-1) 0.15 108.1)"/>
-<circle cx="362.48" cy="655.98" r="5.50" style="--color: oklch(var(--shade-1) 0.15 329.6)"/>
-<circle cx="286.65" cy="78.04" r="5.00" style="--color: oklch(var(--shade-1) 0.15 218.8)"/>
-<circle cx="40.54" cy="367.43" r="4.90" style="--color: oklch(var(--shade-0) 0.15 25.0)"/>
-<circle cx="38.54" cy="372.98" r="3.27" style="--color: oklch(var(--shade-1) 0.15 52.7)"/>
-<circle cx="307.33" cy="633.74" r="3.05" style="--color: oklch(var(--shade-0) 0.15 135.8)"/>
-<circle cx="719.30" cy="651.12" r="0.64" style="--color: oklch(var(--shade-0) 0.15 246.5)"/>
-<text x="291.55" y="374.57"><tspan x="291.55">HTTP Archive</tspan><tspan x="291.55" dy="1.2em" class="count">380,709</tspan></text>
-<text x="849.33" y="329.65"><tspan x="849.33">Hugging Face Hub</tspan><tspan x="849.33" dy="1.2em" class="count">84,660</tspan></text>
-<text x="644.69" y="348.44"><tspan x="644.69">Google Fonts</tspan><tspan x="644.69" dy="1.2em" class="count">34,933</tspan></text>
+<circle cx="309.91" cy="361.88" r="246.71" style="--color: oklch(var(--shade-1) 0.15 163.5)"/>
+<circle cx="839.40" cy="342.66" r="140.60" style="--color: oklch(var(--shade-0) 0.15 191.2)"/>
+<circle cx="595.23" cy="361.88" r="90.26" style="--color: oklch(var(--shade-0) 0.15 80.4)"/>
+<circle cx="45.53" cy="314.40" r="25.53" style="--color: oklch(var(--shade-0) 0.15 301.9)"/>
+<circle cx="309.91" cy="94.02" r="21.88" style="--color: oklch(var(--shade-0) 0.15 357.3)"/>
+<circle cx="65.28" cy="361.88" r="10.96" style="--color: oklch(var(--shade-1) 0.15 274.2)"/>
+<circle cx="61.35" cy="346.72" r="9.49" style="--color: oklch(var(--shade-1) 0.15 108.1)"/>
+<circle cx="44.62" cy="345.77" r="5.93" style="--color: oklch(var(--shade-1) 0.15 329.6)"/>
+<circle cx="69.98" cy="298.03" r="5.37" style="--color: oklch(var(--shade-1) 0.15 218.8)"/>
+<circle cx="67.73" cy="335.32" r="5.28" style="--color: oklch(var(--shade-0) 0.15 25.0)"/>
+<circle cx="309.91" cy="608.67" r="4.52" style="--color: oklch(var(--shade-0) 0.15 135.8)"/>
+<circle cx="70.72" cy="340.97" r="3.53" style="--color: oklch(var(--shade-1) 0.15 52.7)"/>
+<circle cx="352.75" cy="627.18" r="0.68" style="--color: oklch(var(--shade-0) 0.15 246.5)"/>
+<text x="290.44" y="378.26"><tspan x="290.44">HTTP Archive</tspan><tspan x="290.44" dy="1.2em" class="count">259,614</tspan></text>
+<text x="839.40" y="334.66"><tspan x="839.40">Hugging Face Hub</tspan><tspan x="839.40" dy="1.2em" class="count">84,316</tspan></text>
+<text x="621.06" y="353.88"><tspan x="621.06">Google Fonts</tspan><tspan x="621.06" dy="1.2em" class="count">34,746</tspan></text>
 </g>
-<g transform="translate(1000 24)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 163.5)"/><text x="26" y="5">HTTP Archive</text><text x="356" y="5" class="count" text-anchor="end">380,709</text></g>
-<g transform="translate(1000 54)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 191.2)"/><text x="26" y="5">Hugging Face Hub</text><text x="356" y="5" class="count" text-anchor="end">84,660</text></g>
-<g transform="translate(1000 84)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 80.4)"/><text x="26" y="5">Google Fonts</text><text x="356" y="5" class="count" text-anchor="end">34,933</text></g>
-<g transform="translate(1000 114)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 301.9)"/><text x="26" y="5">cdnjs (npm download rank)</text><text x="356" y="5" class="count" text-anchor="end">2,595</text></g>
-<g transform="translate(1000 144)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 357.3)"/><text x="26" y="5">YouTube player</text><text x="356" y="5" class="count" text-anchor="end">1,991</text></g>
+<g transform="translate(1000 24)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 163.5)"/><text x="26" y="5">HTTP Archive</text><text x="356" y="5" class="count" text-anchor="end">259,614</text></g>
+<g transform="translate(1000 54)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 191.2)"/><text x="26" y="5">Hugging Face Hub</text><text x="356" y="5" class="count" text-anchor="end">84,316</text></g>
+<g transform="translate(1000 84)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 80.4)"/><text x="26" y="5">Google Fonts</text><text x="356" y="5" class="count" text-anchor="end">34,746</text></g>
+<g transform="translate(1000 114)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 301.9)"/><text x="26" y="5">cdnjs (npm download rank)</text><text x="356" y="5" class="count" text-anchor="end">2,780</text></g>
+<g transform="translate(1000 144)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 357.3)"/><text x="26" y="5">YouTube player</text><text x="356" y="5" class="count" text-anchor="end">2,042</text></g>
 <g transform="translate(1000 174)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 274.2)"/><text x="26" y="5">Microsoft Ajax CDN</text><text x="356" y="5" class="count" text-anchor="end">512</text></g>
-<g transform="translate(1000 204)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 108.1)"/><text x="26" y="5">Google Hosted Libraries</text><text x="356" y="5" class="count" text-anchor="end">380</text></g>
+<g transform="translate(1000 204)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 108.1)"/><text x="26" y="5">Google Hosted Libraries</text><text x="356" y="5" class="count" text-anchor="end">384</text></g>
 <g transform="translate(1000 234)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 329.6)"/><text x="26" y="5">nuxt-cos / vite-plugin-cross-origin-storage</text><text x="356" y="5" class="count" text-anchor="end">150</text></g>
-<g transform="translate(1000 264)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 218.8)"/><text x="26" y="5">jsDelivr</text><text x="356" y="5" class="count" text-anchor="end">124</text></g>
+<g transform="translate(1000 264)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 218.8)"/><text x="26" y="5">jsDelivr</text><text x="356" y="5" class="count" text-anchor="end">123</text></g>
 <g transform="translate(1000 294)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 25.0)"/><text x="26" y="5">cdnjs (Cloudflare request rank)</text><text x="356" y="5" class="count" text-anchor="end">119</text></g>
-<g transform="translate(1000 324)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 52.7)"/><text x="26" y="5">Chromium pervasive</text><text x="356" y="5" class="count" text-anchor="end">53</text></g>
-<g transform="translate(1000 354)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 135.8)"/><text x="26" y="5">Google Maps JS API</text><text x="356" y="5" class="count" text-anchor="end">46</text></g>
+<g transform="translate(1000 324)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 135.8)"/><text x="26" y="5">Google Maps JS API</text><text x="356" y="5" class="count" text-anchor="end">87</text></g>
+<g transform="translate(1000 354)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-1) 0.15 52.7)"/><text x="26" y="5">Chromium pervasive</text><text x="356" y="5" class="count" text-anchor="end">53</text></g>
 <g transform="translate(1000 384)"><circle cx="8" cy="0" r="7" class="swatch" style="--color: oklch(var(--shade-0) 0.15 246.5)"/><text x="26" y="5">Manual addition</text><text x="356" y="5" class="count" text-anchor="end">2</text></g>
 </g>
 </svg>
